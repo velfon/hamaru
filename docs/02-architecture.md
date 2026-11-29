@@ -353,7 +353,7 @@ npm run deploy  = wrangler deploy --var APP_VERSION:$GIT_SHA
 
 | ヘッダ | 値 | 何を止めるか |
 |---|---|---|
-| Content-Security-Policy | `default-src 'self'` + `script-src`/`style-src`/`img-src`/`connect-src`/`font-src`/`manifest-src`/`worker-src` すべて `'self'`、`base-uri 'none'`、`form-action 'none'`、`frame-ancestors 'none'`、`object-src 'none'` | 外部スクリプト・インライン・`<base>` の差し替え・フォーム送信・埋め込み |
+| Content-Security-Policy | `default-src 'self'` + `script-src`/`style-src`/`img-src`/`connect-src`/`font-src`/`manifest-src`/`worker-src` は `'self'`(例外はアクセス解析のみ: `script-src` に `https://static.cloudflareinsights.com`、`connect-src` に `https://cloudflareinsights.com`)、`base-uri 'none'`、`form-action 'none'`、`frame-ancestors 'none'`、`object-src 'none'` | 外部スクリプト・インライン・`<base>` の差し替え・フォーム送信・埋め込み |
 | X-Frame-Options | `DENY` | 古いブラウザでの埋め込み(クリックジャッキング) |
 | Cross-Origin-Opener-Policy | `same-origin` | 別オリジンの窓からの参照(タブナビング・XS-Leaks) |
 | Cross-Origin-Resource-Policy | `same-origin` | 他サイトからの資産の読み込み |
