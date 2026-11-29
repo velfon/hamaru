@@ -45,6 +45,13 @@ describe("配信ヘッダ(docs/02 §10)", () => {
   const headers = readFileSync(new URL("../../public/_headers", import.meta.url), "utf8");
   const csp = headers.match(/Content-Security-Policy: (.+)/)?.[1] ?? "";
 
+  it("外部で許すのはアクセス解析だけ", () => {
+    expect(csp.match(/https:\/\/[^ ;]+/g)).toEqual([
+      "https://static.cloudflareinsights.com",
+      "https://cloudflareinsights.com",
+    ]);
+  });
+
   it("CSP は既定で自分のオリジンだけを許す", () => {
     for (const directive of [
       "default-src 'self'",

@@ -97,6 +97,7 @@ function render(container: HTMLElement): void {
           el("li", {}, [t("about.item4")]),
           el("li", {}, [t("about.item5")]),
           el("li", {}, [t("about.item6")]),
+          el("li", {}, [t("about.item7")]),
         ]),
       ],
     },
