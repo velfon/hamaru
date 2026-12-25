@@ -118,6 +118,7 @@ for (const [width, height] of [
   [360, 640],
   [812, 375],
   [667, 375],
+  [734, 343], // iPhone 15 の横向き(ブラウザの枠を除いた広さ)
 ] as const) {
   test(`「はじめる」までが 1 画面に収まる(${width}×${height})`, async ({ page }) => {
     await page.setViewportSize({ width, height });

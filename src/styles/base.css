@@ -1022,8 +1022,10 @@ dialog.dialog::backdrop {
     grid-area: board;
   }
 
+  /* 本編の横向きは縦に積むが、ここは下にボタンが続くので「次」を横に並べて高さを節約する */
   .howto > .hand {
     grid-area: hand;
+    flex-direction: row;
     margin-top: 0;
     min-height: 0;
   }
