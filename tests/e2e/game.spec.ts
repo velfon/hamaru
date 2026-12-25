@@ -306,3 +306,21 @@ test("効果音: 置いた時と消えた時に音が出る(docs/10 §6)", async
   await expect.poll(nodes, { timeout: 15_000 }).toBeGreaterThan(0);
   expect(await nodes()).toBeLessThan(cleared);
 });
+
+test("横向き: 盤の右に手持ちが並び、どちらも画面に収まる(docs/03 §4)", async ({ page }) => {
+  await page.setViewportSize({ width: 812, height: 375 });
+  // 縦に 5 マス = いちばん背の高いかけら。熱 9 → 「次」も 5 マス。
+  const piece = { cells: [0, 1, 2, 3, 4].map((y) => [0, y] as const), color: 2 as const };
+  await gotoState(page, makeState({ piece, heat: 9 }), "/play");
+  await waitForBoardLayout(page);
+  const board = await page.getByTestId("board").boundingBox();
+  if (board === null) throw new Error("盤が見つかりません");
+  for (const id of ["hand", "heat"]) {
+    const box = await page.getByTestId(id).boundingBox();
+    if (box === null) throw new Error(`${id} が見つかりません`);
+    expect(box.x, id).toBeGreaterThanOrEqual(board.x + board.width);
+    expect(box.x + box.width, id).toBeLessThanOrEqual(812);
+    expect(box.y, id).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height, id).toBeLessThanOrEqual(375);
+  }
+});
