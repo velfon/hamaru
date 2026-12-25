@@ -324,3 +324,58 @@ test("横向き: 盤の右に手持ちが並び、どちらも画面に収まる
     expect(box.y + box.height, id).toBeLessThanOrEqual(375);
   }
 });
+
+test("タップだけでは置かれず、最初の 1 手までは引っぱり方を案内する(docs/01 §8.1)", async ({
+  page,
+}) => {
+  await gotoState(page, makeState(), "/play");
+  await waitForBoardLayout(page);
+  const filledCells = page.locator('.board .cell:not([data-c="0"])');
+
+  await page.locator("#c-5-5").click();
+  await expect(page.getByTestId("toast")).toHaveCount(1);
+  await page.locator("#c-5-5").click();
+  await expect(page.getByTestId("toast")).toHaveCount(1); // 重ねない
+  await expect(page.getByTestId("toast")).toHaveCount(0);
+  await expect(filledCells).toHaveCount(0);
+
+  // 1 手置いた人には、もう出さない。
+  await dragPiece(page, 0, 0);
+  await expect(filledCells).toHaveCount(1);
+  await page.locator("#c-5-5").click();
+  await expect(page.getByTestId("toast")).toHaveCount(0);
+});
+
+test("タッチで手持ちに触れただけでは、持ち上がった先の盤に置かれない", async ({ page }) => {
+  await gotoState(page, makeState(), "/play");
+  await waitForBoardLayout(page);
+  // 指より 70px 上に持ち上がるので、手持ちの上端に触れると盤の下段が狙いになる。
+  const ghosts = await page.evaluate(() => {
+    const slot = document.querySelector<HTMLElement>('[data-testid="hand"]');
+    if (slot === null) throw new Error("手持ちが見つかりません");
+    const r = slot.getBoundingClientRect();
+    const o = {
+      bubbles: true,
+      cancelable: true,
+      pointerId: 7,
+      pointerType: "touch",
+      clientX: r.left + r.width / 2,
+      clientY: r.top + 4,
+    };
+    slot.dispatchEvent(new PointerEvent("pointerdown", o));
+    const n = document.querySelectorAll("[data-ghost]").length;
+    document.dispatchEvent(new PointerEvent("pointerup", o));
+    return n;
+  });
+  expect(ghosts).toBe(1);
+  await expect(page.locator(".dragpiece")).toHaveCount(0);
+  await expect(page.locator('.board .cell:not([data-c="0"])')).toHaveCount(0);
+});
+
+test("keyboard: ほかのボタンにフォーカスがあるとき、Enter はそのボタンを押す", async ({ page }) => {
+  await gotoState(page, makeState(), "/play");
+  await page.keyboard.press("ArrowDown");
+  await page.getByTestId("back").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("home-screen")).toBeVisible();
+});

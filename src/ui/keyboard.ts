@@ -3,6 +3,7 @@
  *
  * 逆手は手持ちが 1 個なので、**選ぶ操作が要らない**。
  * 矢印でカーソルを動かし、`Enter` / `Space` で置く。`Esc` でゴーストを消す。
+ * ほかのボタン(戻る・音など)にフォーカスがある間、`Enter` / `Space` はそのボタンのもの。
  * 「置けません」は読み上げない(うるさいため)。配置成功と消去だけ `aria-live` で通知する。
  */
 import type { Piece } from "../core/types";
@@ -83,6 +84,13 @@ export function createKeyboard(opts: KeyboardOptions): KeyboardController {
     }
   }
 
+  /** 手持ち以外のボタンにフォーカスがあるか。 */
+  function onOtherButton(target: EventTarget | null): boolean {
+    if (!(target instanceof Element)) return false;
+    const focused = target.closest("button, a");
+    return focused !== null && !handView.root.contains(focused);
+  }
+
   /** カーソルを出す(最初の矢印キー / 手持ちのキーボードクリック)。 */
   function activate(): void {
     const dims = held();
@@ -96,6 +104,8 @@ export function createKeyboard(opts: KeyboardOptions): KeyboardController {
   }
 
   function moveCursor(dx: number, dy: number): void {
+    // 盤を動かし始めたら、次の Enter は「置く」。フォーカスも手持ちへ移して食い違いをなくす。
+    if (onOtherButton(document.activeElement)) handView.slotEl().focus();
     if (!active) {
       activate();
       return;
@@ -142,6 +152,7 @@ export function createKeyboard(opts: KeyboardOptions): KeyboardController {
         return;
       case "Enter":
       case " ":
+        if (onOtherButton(ev.target)) return;
         ev.preventDefault();
         place();
         return;

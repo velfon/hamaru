@@ -36,6 +36,7 @@ import {
   vibrate,
   type FxOptions,
 } from "../fx";
+import { createDragHint } from "../first-run";
 import { createKeyboard } from "../keyboard";
 import { previewPlacement } from "../preview";
 import { navigate, type Screen } from "../router";
@@ -331,6 +332,7 @@ export function gameScreen(mode: Mode) {
       config,
       reduced: reducedMotion,
       previewClears: () => settingsStore.get().previewClears && config.input.previewClears,
+      onTap: createDragHint(() => state.moves),
     });
 
     const keyboard = createKeyboard({

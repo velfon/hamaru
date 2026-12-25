@@ -100,6 +100,7 @@ export function homeScreen(container: HTMLElement): Screen {
       button({
         label: t("home.ranking"),
         variant: "ghost",
+        block: false,
         testId: "ranking-link",
         onClick: () => navigate("/ranking"),
       }),

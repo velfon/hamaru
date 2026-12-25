@@ -2,26 +2,35 @@
  * 遊び方(docs/01 §9.7)。
  *
  * 逆手のルールは読んで分かるものではないので、**この画面は説明しない。動かす。**
- * 5×5 の小さな窯を出し、プレイヤーが 1 手置く。すると窓のまわりにあった形が
+ * 6×6 の小さな窯を出し、プレイヤーが 1 手置く。すると窓のまわりにあった形が
  * 手に返ってくる。説明文は「いま起きたこと」を後から言うだけで、先回りしない。
  *
- * 見本は **core の `place` をそのまま呼ぶ**(docs/02 §3)。別実装を持たないので、
- * ルールを変えたときに見本だけが古くなることが起きない。
+ * 見本は **core の `place` と、本編と同じ盤・手持ち・ドラッグをそのまま使う**(docs/02 §3)。
+ * 別実装を持たないので、ここで覚えた操作が本編で通じないことも、ルールを変えたときに
+ * 見本だけが古くなることも起きない。
  *
  * 文言は初回 JS に載せず、開いた時に読み込む(about と同じ。docs/02 §11 N-15)。
- * **この 14 キーを常時読み込みに入れると、ホームもゲームも LCP が 1.39 → 1.54 秒に落ちる**
+ * **この文言を常時読み込みに入れると、ホームもゲームも LCP が 1.39 → 1.54 秒に落ちる**
  * (シミュレート回線の往復境界をまたぐ。docs/06 §9 N-11)。
  */
 import { DEFAULT_CONFIG } from "../../config";
-import { validPositions } from "../../core/board";
+import { placePiece, validPositions } from "../../core/board";
 import { nextPieceSize, place } from "../../core/game";
 import { colorFor } from "../../core/derive";
-import type { GameState } from "../../core/types";
+import type { Cell, GameState } from "../../core/types";
 import { addMessages, getLang, t } from "../../i18n";
 import { markHowtoSeen } from "../../storage/local";
+import { createBoardView } from "../board-view";
 import { button, iconButton, ICON_BACK } from "../components/button";
-import { el } from "../dom";
+import { el, systemPrefersReducedMotion } from "../dom";
+import { createDrag, type PlacementHost } from "../drag";
+import { howtoNext, skipHowto } from "../first-run";
+import { clearFx, dropFx, vibrate, type FxOptions } from "../fx";
+import { createHandView } from "../hand-view";
+import { createKeyboard } from "../keyboard";
+import { previewPlacement } from "../preview";
 import { navigate, type Screen } from "../router";
+import { settingsStore } from "../store";
 
 /**
  * 見本の窯。本編の 10×10 より狭くして、**1 列そろうところまで数手で届く**ようにする。
@@ -42,6 +51,18 @@ const START: ReadonlyArray<readonly [number, number, number]> = [
   [2, 5, 1],
   [3, 5, 1],
 ];
+
+const config = DEFAULT_CONFIG;
+
+function reducedMotion(): boolean {
+  return settingsStore.get().motion === "always" || systemPrefersReducedMotion();
+}
+
+const fxOptions = (): FxOptions => ({
+  reduced: reducedMotion(),
+  clearDurationMs: config.fx.clearDurationMs,
+  snapDurationMs: config.fx.snapDurationMs,
+});
 
 type Beat = "first" | "returned" | "empty" | "hot" | "cleared" | "stuck";
 
@@ -88,27 +109,12 @@ function countWindowTiles(
   return n;
 }
 
-function render(container: HTMLElement, next: string): void {
+/** 画面を組み立て、片付ける関数を返す。 */
+function render(container: HTMLElement, next: string): () => void {
   let state = startState();
 
-  /* 窯(見本) --------------------------------------------------------- */
-  const cells: HTMLElement[] = [];
-  const boardEl = el("div", {
-    class: "board howto__board",
-    role: "img",
-    "aria-label": t("howto.demoLabel"),
-  });
-  for (let y = 0; y < N; y++) {
-    for (let x = 0; x < N; x++) {
-      const cell = el("div", { class: "cell", "data-c": "0", "data-x": x, "data-y": y });
-      cells.push(cell);
-      boardEl.appendChild(cell);
-    }
-  }
-
-  /* 手持ちと熱 -------------------------------------------------------- */
-  const slot = el("div", { class: "howto__slot", "data-testid": "howto-hand" });
-  const heat = el("div", { class: "heat" });
+  const boardView = createBoardView(N);
+  const handView = createHandView();
 
   /* いま起きたことを言う 1 行(先回りしない) --------------------------- */
   const caption = el("p", {
@@ -117,40 +123,9 @@ function render(container: HTMLElement, next: string): void {
     "data-testid": "howto-caption",
   });
 
-  function paintHand(): void {
-    let w = 0;
-    let h = 0;
-    for (const [x, y] of state.piece.cells) {
-      if (x + 1 > w) w = x + 1;
-      if (y + 1 > h) h = y + 1;
-    }
-    const grid = el("div", { class: "slot__grid" });
-    grid.style.gridTemplateColumns = `repeat(${w}, var(--unit))`;
-    grid.style.gridTemplateRows = `repeat(${h}, var(--unit))`;
-    const filled = new Set(state.piece.cells.map(([dx, dy]) => `${dx},${dy}`));
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        grid.appendChild(
-          el("div", {
-            class: "cell",
-            "data-c": filled.has(`${x},${y}`) ? String(state.piece.color) : "0",
-          }),
-        );
-      }
-    }
-    slot.replaceChildren(grid);
-    // 点の数は**次に返ってくる**かけらの大きさ(= 熱)。手に持っている数ではない。
-    const next = nextPieceSize(state, DEFAULT_CONFIG);
-    heat.replaceChildren(
-      el("span", { class: "heat__label" }, [t("howto.next")]),
-      ...Array.from({ length: next }, () => el("span", { class: "heat__pip" })),
-    );
-  }
-
-  function paintBoard(): void {
-    for (let i = 0; i < cells.length; i++) {
-      (cells[i] as HTMLElement).dataset["c"] = String(state.board[i] ?? 0);
-    }
+  function paint(): void {
+    boardView.render(state.board);
+    handView.render(state.piece, nextPieceSize(state, config));
   }
 
   function say(beat: Beat): void {
@@ -158,26 +133,55 @@ function render(container: HTMLElement, next: string): void {
   }
 
   /** 次のかけらが「どこから返ってきたか」を金の枠で見せる(1 回だけ光る)。 */
+  let lit: HTMLElement[] = [];
+  let litTimer = 0;
+  function unlight(): void {
+    window.clearTimeout(litTimer);
+    for (const cell of lit) delete cell.dataset["window"];
+    lit = [];
+  }
   function flashWindow(cx: number, cy: number): void {
-    for (const cell of cells) {
-      const x = Number(cell.dataset["x"]);
-      const y = Number(cell.dataset["y"]);
-      const inWindow = Math.abs(x - cx) <= 1 && Math.abs(y - cy) <= 1;
-      if (inWindow) cell.dataset["window"] = "1";
-      else delete cell.dataset["window"];
+    unlight();
+    for (let y = cy - 1; y <= cy + 1; y++) {
+      for (let x = cx - 1; x <= cx + 1; x++) {
+        const cell = boardView.cellEl(x, y);
+        if (cell === null) continue;
+        cell.dataset["window"] = "1";
+        lit.push(cell);
+      }
     }
-    window.setTimeout(() => {
-      for (const cell of cells) delete cell.dataset["window"];
-    }, 900);
+    litTimer = window.setTimeout(unlight, 900);
   }
 
-  function step(x: number, y: number): void {
+  function step(x: number, y: number, delta: { dx: number; dy: number }): void {
     const before = state;
-    const { state: next, result } = place(before, DEFAULT_CONFIG, x, y);
+    const filledBefore = placePiece(before.board, N, before.piece, x, y);
+    const { state: after, result } = place(before, config, x, y);
     if (!result.ok) return;
-    state = next;
-    paintBoard();
-    paintHand();
+    state = after;
+    paint();
+    delete screen.dataset["waiting"];
+
+    const fx = fxOptions();
+    const cleared = new Set(result.clearedCells.map(([px, py]) => `${px},${py}`));
+    dropFx(
+      boardView,
+      result.placedCells.filter(([px, py]) => !cleared.has(`${px},${py}`)),
+      delta,
+      fx,
+    );
+    clearFx(
+      boardView,
+      result.clearedCells.map(([px, py]) => ({
+        x: px,
+        y: py,
+        color: (filledBefore[py * N + px] ?? 0) as Cell,
+      })),
+      result.clearedRows,
+      result.clearedCols,
+      fx,
+    );
+    vibrate(10, settingsStore.get().haptics);
 
     let sx = 0;
     let sy = 0;
@@ -185,7 +189,6 @@ function render(container: HTMLElement, next: string): void {
       sx += px;
       sy += py;
     }
-
     const cx = Math.round(sx / result.placedCells.length);
     const cy = Math.round(sy / result.placedCells.length);
     const windowHadTiles = countWindowTiles(state, cx, cy, result.placedCells) > 0;
@@ -207,10 +210,11 @@ function render(container: HTMLElement, next: string): void {
    * sim の greedy と同じ考え方(消せる手を優先し、盤を散らかさない)で 1 手選ぶ。
    */
   function stepAuto(): void {
+    keyboard.deselect();
     let best: [number, number] | null = null;
     let bestValue = -Infinity;
     for (const [x, y] of validPositions(state.board, N, state.piece)) {
-      const { state: after, result } = place(state, DEFAULT_CONFIG, x, y);
+      const { state: after, result } = place(state, config, x, y);
       if (!result.ok) continue;
       let filled = 0;
       for (const cell of after.board) if (cell !== 0) filled++;
@@ -224,14 +228,17 @@ function render(container: HTMLElement, next: string): void {
         best = [x, y];
       }
     }
-    if (best !== null) step(best[0], best[1]);
+    if (best !== null) step(best[0], best[1], { dx: 0, dy: 0 });
   }
 
   function reset(): void {
+    drag.cancel();
+    keyboard.deselect();
+    unlight();
     state = startState();
-    paintBoard();
-    paintHand();
+    paint();
     say("first");
+    screen.dataset["waiting"] = "1";
     updateButtons();
   }
 
@@ -254,56 +261,81 @@ function render(container: HTMLElement, next: string): void {
     autoButton.disabled = state.status !== "playing";
   }
 
-  boardEl.addEventListener("click", (ev) => {
-    const target = (ev.target as HTMLElement).closest<HTMLElement>(".cell");
-    if (target === null || state.status !== "playing") return;
-    step(Number(target.dataset["x"]), Number(target.dataset["y"]));
+  const screen = el(
+    "div",
+    { class: "screen howto", "data-testid": "howto-screen", "data-waiting": "1" },
+    [
+      el("div", { class: "topbar" }, [
+        iconButton({
+          label: t("game.back"),
+          paths: ICON_BACK,
+          testId: "back",
+          onClick: () => navigate("/"),
+        }),
+        el("h1", { class: "topbar__title" }, [t("howto.title")]),
+        el("div", { class: "topbar__spacer" }),
+      ]),
+      caption,
+      boardView.root,
+      handView.root,
+      el("div", { class: "howto__controls" }, [autoButton, resetButton]),
+      button({
+        label: t("howto.start"),
+        variant: "primary",
+        testId: "howto-start",
+        onClick: () => {
+          markHowtoSeen();
+          navigate(next);
+        },
+      }),
+      el("p", { class: "howto__luck" }, [t("howto.luck")]),
+    ],
+  );
+
+  const host: PlacementHost = {
+    size: N,
+    isPlaying: () => state.status === "playing",
+    piece: () => state.piece,
+    preview: (x, y) => previewPlacement(state, config, x, y),
+    commit: step,
+  };
+  const previewClears = (): boolean =>
+    settingsStore.get().previewClears && config.input.previewClears;
+  const drag = createDrag({
+    boardView,
+    handView,
+    host,
+    config,
+    reduced: reducedMotion,
+    previewClears,
+    onTap: () => {
+      caption.textContent = t("game.dragHint");
+    },
+  });
+  const keyboard = createKeyboard({
+    boardView,
+    handView,
+    host,
+    previewClears,
+    isDragging: drag.isDragging,
   });
 
-  paintBoard();
-  paintHand();
+  paint();
   say("first");
-  updateButtons();
-
-  const screen = el("div", { class: "screen howto", "data-testid": "howto-screen" }, [
-    el("div", { class: "topbar" }, [
-      iconButton({
-        label: t("game.back"),
-        paths: ICON_BACK,
-        testId: "back",
-        onClick: () => navigate("/"),
-      }),
-      el("h1", { class: "topbar__title" }, [t("howto.title")]),
-      el("div", { class: "topbar__spacer" }),
-    ]),
-    el("p", { class: "howto__lead" }, [t("howto.lead")]),
-    el("div", { class: "howto__stage" }, [
-      boardEl,
-      el("div", { class: "howto__hand" }, [slot, heat]),
-    ]),
-    caption,
-    el("div", { class: "howto__controls" }, [autoButton, resetButton]),
-    el("p", { class: "howto__luck" }, [t("howto.luck")]),
-    button({
-      label: t("howto.start"),
-      variant: "primary",
-      testId: "howto-start",
-      onClick: () => {
-        markHowtoSeen();
-        navigate(next);
-      },
-    }),
-  ]);
   container.replaceChildren(screen);
+
+  return () => {
+    unlight();
+    drag.destroy();
+    keyboard.destroy();
+  };
 }
 
 export function howtoScreen(container: HTMLElement, query: URLSearchParams): Screen {
-  // 開いた時点で「見た」とする(§9.7 の自動導線は 1 回だけ)。
-  markHowtoSeen();
-  // 行き先はホームが渡す。アプリ内のパスだけを受け取る(外部 URL へ飛ばさない)。
-  const raw = query.get("next") ?? "/play";
-  const next = raw.startsWith("/") && !raw.startsWith("//") ? raw : "/play";
+  // 行き先はホームが渡す。
+  const next = howtoNext(query, "/play");
   let unmounted = false;
+  let dispose: (() => void) | null = null;
   // 文言が届くまでは空の枠(ほぼ一瞬で入れ替わる)。
   container.appendChild(el("div", { class: "screen howto", "data-testid": "howto-screen" }));
   const lang = getLang();
@@ -313,16 +345,19 @@ export function howtoScreen(container: HTMLElement, query: URLSearchParams): Scr
     (file) => {
       if (unmounted) return;
       addMessages(lang, file.default);
-      render(container, next);
+      // 開けた時点で「見た」とする(§9.7 の自動導線は 1 回だけ)。
+      markHowtoSeen();
+      dispose = render(container, next);
     },
     () => {
-      /* 版の入れ替え直後など。開き直せば読み込み直す */
+      if (!unmounted) skipHowto(query);
     },
   );
 
   return {
     unmount() {
       unmounted = true;
+      dispose?.();
     },
   };
 }

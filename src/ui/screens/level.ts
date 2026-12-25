@@ -34,6 +34,7 @@ import { announce } from "../components/toast";
 import { createDrag, type PlacementHost } from "../drag";
 import { el, systemPrefersReducedMotion } from "../dom";
 import { boardClearFx, clearFx, dropFx, gameOverDelay, renderNumber, vibrate } from "../fx";
+import { createDragHint } from "../first-run";
 import { createKeyboard } from "../keyboard";
 import { previewPlacement } from "../preview";
 import { createSoundControl } from "../sound";
@@ -229,6 +230,7 @@ export function levelScreen(container: HTMLElement, query: URLSearchParams): Scr
     config,
     reduced: reducedMotion,
     previewClears,
+    onTap: createDragHint(() => state.moves),
   });
   const keyboard = createKeyboard({
     boardView,
