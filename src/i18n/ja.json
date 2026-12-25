@@ -137,7 +137,7 @@
   "name.error.network": "保存できませんでした。通信を確認してください",
   "toast.nameSaved": "名前を保存しました",
   "settings.leaderboard": "ランキングに参加する",
-  "settings.leaderboard.hint": "今日の挑戦の、初回の得点を送ります",
+  "settings.leaderboard.hint": "今日の挑戦の得点を送ります。載るのはその日のベストです",
   "home.levels": "レベル {n} · ★ {stars}",
   "home.howto": "遊び方",
   "level.tag": "Lv.{n}",

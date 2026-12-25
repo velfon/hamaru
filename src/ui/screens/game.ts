@@ -4,7 +4,7 @@
  * 状態の流れ: 入力(drag / keyboard)→ `core.place` → 新しい state を描画 → 演出。
  * 演出は描画の**後**に重ねるだけなので、演出を全部止めても DOM の最終形は変わらない。
  */
-import { canPlace, fillRatio, placePiece } from "../../core/board";
+import { fillRatio, placePiece } from "../../core/board";
 import { dailyNumber, dailySeed, endlessSeed, utcDateString } from "../../core/daily";
 import { deserialize, newGame, place, serialize, nextPieceSize } from "../../core/game";
 import { streakMultiplier } from "../../core/scoring";
@@ -24,7 +24,7 @@ import { createBoardView } from "../board-view";
 import { button, iconButton, ICON_BACK } from "../components/button";
 import { createSoundControl } from "../sound";
 import { announce, toast } from "../components/toast";
-import { createDrag, type PlacementHost, type PlacementPreview } from "../drag";
+import { createDrag, type PlacementHost } from "../drag";
 import { submitDaily, type Result, type SubmitJson } from "../leaderboard-api";
 import { el, systemPrefersReducedMotion } from "../dom";
 import {
@@ -37,37 +37,11 @@ import {
   type FxOptions,
 } from "../fx";
 import { createKeyboard } from "../keyboard";
+import { previewPlacement } from "../preview";
 import { navigate, type Screen } from "../router";
-import { buildShareText, shareText, dailyLabelNo } from "../share";
+import { buildShareText, dailyLabelNo, shareText, shareUrl } from "../share";
 import { getContext, settingsStore, statsStore, langStore } from "../store";
 import { createHandView } from "../hand-view";
-
-/** 完全に埋まった行 / 列(消去プレビュー用)。 */
-function completedLines(board: Uint8Array, size: number): { rows: number[]; cols: number[] } {
-  const rows: number[] = [];
-  const cols: number[] = [];
-  for (let y = 0; y < size; y++) {
-    let full = true;
-    for (let x = 0; x < size; x++) {
-      if ((board[y * size + x] ?? 0) === 0) {
-        full = false;
-        break;
-      }
-    }
-    if (full) rows.push(y);
-  }
-  for (let x = 0; x < size; x++) {
-    let full = true;
-    for (let y = 0; y < size; y++) {
-      if ((board[y * size + x] ?? 0) === 0) {
-        full = false;
-        break;
-      }
-    }
-    if (full) cols.push(x);
-  }
-  return { rows, cols };
-}
 
 function reducedMotion(): boolean {
   const setting = settingsStore.get().motion;
@@ -300,20 +274,7 @@ export function gameScreen(mode: Mode) {
       size: state.size,
       isPlaying: () => state.status === "playing" && overlay === null,
       piece: () => state.piece,
-      preview(x, y): PlacementPreview {
-        const piece = state.piece;
-        const valid = canPlace(state.board, state.size, piece, x, y);
-        if (!valid) return { valid: false, cells: [], color: piece.color, rows: [], cols: [] };
-        const next = placePiece(state.board, state.size, piece, x, y);
-        const lines = completedLines(next, state.size);
-        return {
-          valid: true,
-          cells: piece.cells.map(([dx, dy]): [number, number] => [x + dx, y + dy]),
-          color: piece.color,
-          rows: lines.rows,
-          cols: lines.cols,
-        };
-      },
+      preview: (x, y) => previewPlacement(state, config, x, y),
       commit(x, y, delta) {
         const piece = state.piece;
         const filledBefore = placePiece(state.board, state.size, piece, x, y);
@@ -607,7 +568,7 @@ export function gameScreen(mode: Mode) {
           config.scoring.streak.max,
         ),
         gaugeMax: config.daily.shareGaugeMax,
-        url: `${location.origin}${location.pathname}#/daily`,
+        url: shareUrl(location.origin + location.pathname),
       });
       const method = await shareText(text);
       if (method === "none") return;

@@ -56,6 +56,7 @@ export function createKeyboard(opts: KeyboardOptions): KeyboardController {
     boardView.clearGhost();
     boardView.setClearPreview([], []);
     boardView.setCursor(null);
+    handView.setNext(null);
     handView.setSelected(false);
   }
 
@@ -69,6 +70,7 @@ export function createKeyboard(opts: KeyboardOptions): KeyboardController {
     const preview = host.preview(cursor.x, cursor.y);
     boardView.setCursor(cursor);
     handView.setSelected(true);
+    handView.setNext(preview.next);
     if (preview.valid) {
       boardView.setGhost(preview.cells, preview.color);
       boardView.setClearPreview(

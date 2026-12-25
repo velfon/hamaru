@@ -1,7 +1,7 @@
 /**
  * docs/06 §5 の E2E シナリオ: smoke / clear / gameover / resume / keyboard / reduced-motion。
  */
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import {
   almostDead,
   almostFullRow,
@@ -182,6 +182,56 @@ test("消去プレビュー: 置くと消える行が下塗りされる(docs/01 
   await expect(page.locator('[data-preview="1"]')).toHaveCount(10);
   await drop();
   await expect(page.locator('[data-preview="1"]')).toHaveCount(0);
+});
+
+/** 手持ち / 予告のかけらの形(「幅:色の並び」)。 */
+const shapeOf = (page: Page, selector: string): Promise<string> =>
+  page.locator(selector).evaluate((grid) => {
+    const columns = getComputedStyle(grid).gridTemplateColumns.split(" ").length;
+    const cells = [...grid.querySelectorAll<HTMLElement>(".cell")].map((c) => c.dataset["c"]);
+    return `${columns}:${cells.join("")}`;
+  });
+
+test("予告: 狙った場所から返ってくるかけらが、置く前に見える(docs/01 §8.1)", async ({ page }) => {
+  // (4,4) のまわりに縦 3 マス。熱 3 → 置くと 4 になり、3 マスがそのまま返る。
+  const board = new Uint8Array(100);
+  for (const y of [3, 4, 5]) board[y * 10 + 3] = 2;
+  await gotoState(page, makeState({ board, heat: 3 }), "/play");
+  const next = page.getByTestId("next-piece");
+  await expect(next).toHaveCount(0);
+
+  const drop = await grabPiece(page, 4, 4);
+  await expect(next).toBeVisible();
+  await expect(page.locator(".heat__pip")).toHaveCount(3);
+  const promised = await shapeOf(page, '[data-testid="next-piece"] .slot__grid');
+  expect(promised).toMatch(/^1:(\d)\1\1$/);
+
+  await drop();
+  await expect(next).toHaveCount(0);
+  expect(await shapeOf(page, '[data-testid="hand"] > .slot__grid')).toBe(promised);
+});
+
+test("予告: 消える手なら 1 マスに戻ると分かる。盤の外では出ない", async ({ page }) => {
+  await gotoState(page, makeState({ board: almostFullRow(), heat: 7 }), "/play");
+  await waitForBoardLayout(page);
+  await expect(page.locator(".heat__pip")).toHaveCount(5);
+
+  await grabPiece(page, 9, 9);
+  await expect(page.locator('[data-testid="next-piece"] .cell')).toHaveCount(1);
+  await expect(page.locator(".heat__pip")).toHaveCount(1);
+
+  await page.mouse.move(5, 5, { steps: 6 });
+  await expect(page.getByTestId("next-piece")).toHaveCount(0);
+  await expect(page.locator(".heat__pip")).toHaveCount(5);
+  await page.mouse.up();
+});
+
+test("予告: キーボードのカーソルでも出て、Esc で消える", async ({ page }) => {
+  await gotoState(page, makeState(), "/play");
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByTestId("next-piece")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("next-piece")).toHaveCount(0);
 });
 
 test("効果音: 置いた時と消えた時に音が出る(docs/10 §6)", async ({ page }) => {

@@ -3,7 +3,7 @@
  * 文言ではなく「置いたら盤と手持ちが変わる」ことを見る。
  */
 import { expect } from "@playwright/test";
-import { firstRun, test } from "./helpers";
+import { expectEvent, firstRun, test } from "./helpers";
 
 const filled = (page: import("@playwright/test").Page, sel: string) =>
   page.locator(`${sel} .cell:not([data-c="0"])`);
@@ -66,6 +66,23 @@ test("`#/play` を直接開いた人は素通しする(ゲーム画面の表示�
 }) => {
   await firstRun(page);
   await page.goto("/#/play");
+  await expect(page.getByTestId("board")).toBeVisible();
+  await expect(page.getByTestId("howto-screen")).toHaveCount(0);
+});
+
+test("共有リンクから初めて来た人には、先に遊び方を見せる(docs/01 §9.7)", async ({ page }) => {
+  await firstRun(page);
+  await page.goto("/?r=share#/daily");
+  await expect(page.getByTestId("howto-screen")).toBeVisible();
+  await page.getByTestId("howto-start").click();
+  await expect(page.getByTestId("modetag")).toContainText("challenge");
+
+  const start = await expectEvent(page, (e) => e["event"] === "session_start");
+  expect(start["ref"]).toBe("share");
+});
+
+test("共有リンクでも、遊んだことのある人は今日の挑戦へ直行する", async ({ page }) => {
+  await page.goto("/?r=share#/daily");
   await expect(page.getByTestId("board")).toBeVisible();
   await expect(page.getByTestId("howto-screen")).toHaveCount(0);
 });

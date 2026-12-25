@@ -55,6 +55,8 @@ hamaru/
 │   │   ├── drag.ts            # ポインタ入力
 │   │   ├── keyboard.ts
 │   │   ├── fx.ts              # 演出(吸着・金継ぎ消去・全消し)
+│   │   ├── preview.ts         # 「ここに置いたら」の予告(place の空撃ち)
+│   │   ├── first-run.ts       # 初回だけ遊び方を挟む
 │   │   ├── share.ts
 │   │   └── components/{button,toast,dialog}.ts
 │   ├── audio/                 # BGM と効果音(10 参照)。音源ファイルは持たない
@@ -83,6 +85,8 @@ hamaru/
 │   ├── metrics-pull.ts        # AE SQL API → kaizen/metrics/<date>.json
 │   ├── experiment-eval.ts     # 実験判定(決定的)
 │   ├── size-budget.ts
+│   ├── gen-icons.ts           # アイコン(PNG / SVG)
+│   ├── gen-og.ts              # 共有カードの画像 public/og.jpg
 │   ├── i18n-check.ts
 │   └── kaizen-digest.ts       # 週次ダイジェスト生成
 ├── tests/
@@ -162,7 +166,7 @@ export interface PlaceResult {
 // game.ts
 export function newGame(config: ResolvedConfig, mode: Mode, seed: string, now: number): GameState;
 export function place(state: GameState, config: ResolvedConfig, x: number, y: number): { state: GameState; result: PlaceResult };
-export function nextPieceSize(state: GameState, config: ResolvedConfig): number;
+export function nextPieceSize(state: GameState, config: ResolvedConfig): number; // 消さずに置いた場合
 export function serialize(state: GameState): string;       // JSON(board は base64)
 export function deserialize(s: string): GameState | null;  // 壊れていれば null
 
@@ -246,6 +250,7 @@ zod スキーマ(`schema.ts`)で **範囲制約**を付ける(例: `maxPiece` �
 ## 5. UI 層
 
 - **ストア**: `createStore<T>(initial)` → `get / set / subscribe`。画面はストアを購読して DOM を差分更新(盤は 100 個の `div` を初期化時に作り、`data-c` 属性だけ更新)。
+- **置く前の予告**: `host.preview` は `ui/preview.ts` の 1 か所で作り、`place` の結果をそのまま読む。
 - **描画単位**: `board-view` は `GameState.board` と「プレビュー(ゴースト・消去予告)」の 2 レイヤを持つ。
 - **演出**(`fx.ts`): `PlaceResult` を受け取り、CSS クラス切替 + WAAPI で実行。`prefers-reduced-motion` または設定で軽減時は**時間 0 で同じ最終状態**にする(状態遷移は演出に依存しない)。
 - **入力**(`drag.ts`): Pointer Events のみ(Touch/Mouse Events は使わない)。`setPointerCapture` を使用。

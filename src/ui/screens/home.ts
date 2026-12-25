@@ -15,7 +15,6 @@ import { deserialize } from "../../core/game";
 import { msUntilNextUtcDay, utcDateString } from "../../core/daily";
 import { formatCountdown, formatDate, formatNumber, t } from "../../i18n";
 import {
-  hasSeenHowto,
   KEYS,
   loadDailyResults,
   loadLevelProgress,
@@ -26,24 +25,16 @@ import {
 import { DEFAULT_CONFIG } from "../../config";
 import { button, iconButton, ICON_SETTINGS } from "../components/button";
 import { el, fillSlot } from "../dom";
+import { entryPath } from "../first-run";
 import { navigate, type Screen } from "../router";
 import { createSoundControl } from "../sound";
 import { statsStore } from "../store";
 
 const MINUTE = 60_000;
 
-/**
- * 遊び始める前に、いちばん最初の 1 回だけ遊び方を挟む(docs/01 §9.7)。
- *
- * ルート(`#/play`)ではなく**ホームのボタン**で挟む。ルートで挟むと、`#/play` を直接
- * 開いた人(ブックマーク・共有リンク・Lighthouse)まで毎回そちらへ流れてしまい、
- * ゲーム画面そのものの表示速度が測れなくなる(docs/06 §9 N-11)。
- * アプリは `/` から始まるので、実際にはほぼ全員がここを通る。
- */
+/** 遊び始める。いちばん最初の 1 回だけ遊び方を挟む(docs/01 §9.7)。 */
 function go(path: string): void {
-  const first = !hasSeenHowto() && statsStore.get().gamesPlayed === 0;
-  // 行き先を渡して、遊び方の「はじめる」から押した先へ戻れるようにする。
-  navigate(first ? `/howto?next=${encodeURIComponent(path)}` : path);
+  navigate(entryPath(path));
 }
 
 export function homeScreen(container: HTMLElement): Screen {
