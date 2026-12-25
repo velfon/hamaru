@@ -24,6 +24,7 @@ import { createBoardView } from "../board-view";
 import { button, iconButton, ICON_BACK } from "../components/button";
 import { el, systemPrefersReducedMotion } from "../dom";
 import { createDrag, type PlacementHost } from "../drag";
+import { howtoNext, skipHowto } from "../first-run";
 import { clearFx, dropFx, vibrate, type FxOptions } from "../fx";
 import { createHandView } from "../hand-view";
 import { createKeyboard } from "../keyboard";
@@ -331,11 +332,8 @@ function render(container: HTMLElement, next: string): () => void {
 }
 
 export function howtoScreen(container: HTMLElement, query: URLSearchParams): Screen {
-  // 開いた時点で「見た」とする(§9.7 の自動導線は 1 回だけ)。
-  markHowtoSeen();
-  // 行き先はホームが渡す。アプリ内のパスだけを受け取る(外部 URL へ飛ばさない)。
-  const raw = query.get("next") ?? "/play";
-  const next = raw.startsWith("/") && !raw.startsWith("//") ? raw : "/play";
+  // 行き先はホームが渡す。
+  const next = howtoNext(query, "/play");
   let unmounted = false;
   let dispose: (() => void) | null = null;
   // 文言が届くまでは空の枠(ほぼ一瞬で入れ替わる)。
@@ -347,10 +345,12 @@ export function howtoScreen(container: HTMLElement, query: URLSearchParams): Scr
     (file) => {
       if (unmounted) return;
       addMessages(lang, file.default);
+      // 開けた時点で「見た」とする(§9.7 の自動導線は 1 回だけ)。
+      markHowtoSeen();
       dispose = render(container, next);
     },
     () => {
-      /* 版の入れ替え直後など。開き直せば読み込み直す */
+      if (!unmounted) skipHowto(query);
     },
   );
 

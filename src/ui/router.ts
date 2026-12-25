@@ -16,13 +16,14 @@ export interface Route {
 
 /**
  * 初回 JS に載せたくない画面を、開いた時に読み込む(docs/02 §11 N-15)。
- * 読み込みが終わるまでは何も出ない(ほぼ一瞬)。失敗しても黙って戻る
- * (版の入れ替え直後など。開き直せば読み込み直す)。
+ * 読み込みが終わるまでは何も出ない(ほぼ一瞬)。失敗したら `onFail` で行き先を決める
+ * (版の入れ替え直後や電波が悪いとき。ボタンの無い白い画面で止めない)。
  */
 export function lazyScreen(
   container: HTMLElement,
   query: URLSearchParams,
   load: () => Promise<ScreenFactory>,
+  onFail: () => void,
 ): Screen {
   let inner: Screen | null = null;
   let unmounted = false;
@@ -32,7 +33,7 @@ export function lazyScreen(
       inner = factory(container, query);
     },
     () => {
-      /* 開き直せば読み込み直す */
+      if (!unmounted) onFail();
     },
   );
   return {

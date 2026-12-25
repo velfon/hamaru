@@ -16,6 +16,20 @@ export function entryPath(path: string): string {
   return first ? `/howto?next=${encodeURIComponent(path)}` : path;
 }
 
+/** 遊び方の次の行き先。アプリ内のパスだけを受け取る(外部 URL へ飛ばさない)。 */
+export function howtoNext(query: URLSearchParams, fallback: string): string {
+  const raw = query.get("next") ?? fallback;
+  return raw.startsWith("/") && !raw.startsWith("//") ? raw : fallback;
+}
+
+/**
+ * 遊び方を読み込めなかったとき、白い画面で止めずに押した先へ進める。
+ * 履歴は置き換える(「戻る」で白い画面に戻らないように)。見た印は付けないので、次の機会にまた挟まる。
+ */
+export function skipHowto(query: URLSearchParams): void {
+  location.replace(`#${howtoNext(query, "/")}`);
+}
+
 /**
  * まだ 1 手も置いていない人が盤や手持ちをタップしたら、引っぱって置くことを伝える
  * (docs/01 §8.1)。1 手でも置いた人には出さない。表示中は重ねない。

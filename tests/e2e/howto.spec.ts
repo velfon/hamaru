@@ -130,3 +130,18 @@ for (const [width, height] of [
     await expect(page.locator(".board")).toBeInViewport({ ratio: 1 });
   });
 }
+
+for (const [what, file] of [
+  ["画面", /\/screens\/howto\.ts/],
+  ["文言", /\/howto\.en\.json/],
+] as const) {
+  test(`${what}を読み込めなくても白い画面で止まらず、押した先へ進む`, async ({ page }) => {
+    await firstRun(page);
+    await page.route(file, (route) => route.abort());
+    await page.goto("/");
+    await page.getByTestId("endless-play").click();
+    await expect(page.getByTestId("board")).toBeVisible();
+    await page.getByTestId("back").click();
+    await expect(page.getByTestId("home-screen")).toBeVisible();
+  });
+}

@@ -19,7 +19,7 @@ import {
 } from "./storage/local";
 import { detectPlatform, getQueue, initTelemetry, track, updateContext } from "./telemetry/client";
 import { initVitals } from "./telemetry/vitals";
-import { entryPath } from "./ui/first-run";
+import { entryPath, skipHowto } from "./ui/first-run";
 import { createRouter, lazyScreen, parseHash, type Route } from "./ui/router";
 import { aboutScreen } from "./ui/screens/about";
 import { gameScreen } from "./ui/screens/game";
@@ -161,7 +161,12 @@ function boot(): void {
     {
       path: "/howto",
       screen: (container, query) =>
-        lazyScreen(container, query, () => import("./ui/screens/howto").then((m) => m.howtoScreen)),
+        lazyScreen(
+          container,
+          query,
+          () => import("./ui/screens/howto").then((m) => m.howtoScreen),
+          () => skipHowto(query),
+        ),
     },
     { path: "/ranking", screen: rankingScreen },
     { path: "/levels", screen: (container) => levelsScreen(container) },
