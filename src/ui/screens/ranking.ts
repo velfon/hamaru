@@ -31,6 +31,7 @@ import {
   type Period,
   type TopJson,
 } from "../leaderboard-api";
+import { entryPath } from "../first-run";
 import { navigate, type Screen } from "../router";
 import { getContext, settingsStore } from "../store";
 
@@ -76,6 +77,16 @@ export function rankingScreen(container: HTMLElement, query: URLSearchParams): S
     tabButtons.set(p, b);
     tabs.appendChild(b);
   }
+  // 選んでいないタブは Tab では止まらない(tabindex=-1)ので、矢印で移れるようにする。
+  tabs.addEventListener("keydown", (ev) => {
+    const step = ev.key === "ArrowRight" ? 1 : ev.key === "ArrowLeft" ? -1 : 0;
+    if (step === 0) return;
+    ev.preventDefault();
+    const next = PERIODS[(PERIODS.indexOf(period) + step + PERIODS.length) % PERIODS.length];
+    const target = next === undefined ? undefined : tabButtons.get(next);
+    target?.click();
+    target?.focus();
+  });
 
   const note = el("p", { class: "ranking__note" });
   const meCard = el("section", { class: "card ranking__me", "data-testid": "ranking-me" });
@@ -112,13 +123,16 @@ export function rankingScreen(container: HTMLElement, query: URLSearchParams): S
       testId: "rename",
       onClick: () => void openNameDialog(),
     });
+    // 読み込み中・失敗(me が無い)のときに「記録がない」と言い切らない。
     const standing =
-      me === null || me.rank === null
-        ? el("span", { class: "muted", "data-testid": "my-rank" }, [t("ranking.noRecord")])
-        : el("span", { class: "ranking__myrank", "data-testid": "my-rank" }, [
-            t("ranking.myRank", { rank: formatNumber(me.rank), count: formatNumber(me.count) }),
-            me.attempts === undefined ? "" : ` · ${t("ranking.attempts", { n: me.attempts })}`,
-          ]);
+      me === null
+        ? el("span", { class: "muted", "data-testid": "my-rank" }, ["…"])
+        : me.rank === null
+          ? el("span", { class: "muted", "data-testid": "my-rank" }, [t("ranking.noRecord")])
+          : el("span", { class: "ranking__myrank", "data-testid": "my-rank" }, [
+              t("ranking.myRank", { rank: formatNumber(me.rank), count: formatNumber(me.count) }),
+              me.attempts === undefined ? "" : ` · ${t("ranking.attempts", { n: me.attempts })}`,
+            ]);
     meCard.replaceChildren(
       el("div", { class: "ranking__mehead" }, [
         el("div", {}, [
@@ -140,7 +154,16 @@ export function rankingScreen(container: HTMLElement, query: URLSearchParams): S
   function renderList(top: TopJson, myRank: number | null): void {
     if (top.top.length === 0) {
       list.replaceChildren(
-        el("p", { class: "ranking__empty", "data-testid": "ranking-empty" }, [t("ranking.empty")]),
+        el("div", { class: "ranking__empty", "data-testid": "ranking-empty" }, [
+          el("p", {}, [t("ranking.empty")]),
+          button({
+            label: t("home.daily.play"),
+            variant: "primary",
+            block: false,
+            testId: "ranking-play",
+            onClick: () => navigate(entryPath("/daily")),
+          }),
+        ]),
       );
       return;
     }
@@ -243,9 +266,13 @@ export function rankingScreen(container: HTMLElement, query: URLSearchParams): S
       dialog.close();
       dialog.remove();
     };
+    let saving = false;
     const save = async (): Promise<void> => {
+      if (saving) return;
+      saving = true;
       const value = input.value.trim();
       const r = await setNickname(ctx.installId, value === "" ? null : value);
+      saving = false;
       if (!r.ok) {
         error.textContent = t(
           r.reason === "invalid"
@@ -264,7 +291,8 @@ export function rankingScreen(container: HTMLElement, query: URLSearchParams): S
       void load();
     };
     input.addEventListener("keydown", (ev) => {
-      if (ev.key === "Enter") void save();
+      // 日本語入力の変換を確定する Enter では保存しない(Safari は確定後に keyCode 229 で届く)。
+      if (ev.key === "Enter" && !ev.isComposing && ev.keyCode !== 229) void save();
     });
     dialog.append(
       el("div", { class: "dialog__actions" }, [

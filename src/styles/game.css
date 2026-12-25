@@ -94,7 +94,7 @@
   font-family: var(--font-display);
   font-weight: 700;
   font-size: var(--fs-small);
-  color: var(--kintsugi);
+  color: var(--kintsugi-ink);
   border: 1px solid color-mix(in oklab, var(--kintsugi), transparent 60%);
   border-radius: 999px;
   padding: 3px 10px;
@@ -479,7 +479,7 @@
   font-family: var(--font-display);
   font-weight: 900;
   font-size: clamp(20px, 6vw, 30px);
-  color: var(--kintsugi);
+  color: var(--kintsugi-ink);
   letter-spacing: 0.04em;
   white-space: nowrap;
 }
@@ -555,7 +555,7 @@
   font-weight: 900;
   font-size: var(--fs-small);
   letter-spacing: 0.08em;
-  color: var(--kintsugi);
+  color: var(--kintsugi-ink);
   border-bottom: 2px solid var(--kintsugi);
   padding-bottom: 2px;
 }
@@ -600,7 +600,7 @@
 .overlay__rank b {
   font-family: var(--font-display);
   font-weight: 700;
-  color: var(--kintsugi);
+  color: var(--kintsugi-ink);
 }
 
 .overlay__rank span {

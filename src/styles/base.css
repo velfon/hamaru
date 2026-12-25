@@ -157,7 +157,7 @@ p {
 /* BGM が鳴っているとき(docs/10 §4)。hover より後・同じ強さでは負けるので一緒に指定する。 */
 .iconbtn--on,
 .iconbtn--on:hover {
-  color: var(--kintsugi);
+  color: var(--kintsugi-ink);
 }
 
 .iconbtn svg {
@@ -266,7 +266,7 @@ p {
 }
 
 .streak {
-  color: var(--kintsugi);
+  color: var(--kintsugi-ink);
   font-family: var(--font-display);
   font-weight: 700;
   font-size: var(--fs-small);
@@ -754,7 +754,7 @@ dialog.dialog::backdrop {
 
 .ranking__row:nth-child(-n + 3) .ranking__rank,
 .ranking__row--me .ranking__rank {
-  color: var(--kintsugi);
+  color: var(--kintsugi-ink);
 }
 
 .ranking__name {
@@ -843,7 +843,7 @@ dialog.dialog::backdrop {
 }
 
 .star--on {
-  color: var(--kintsugi);
+  color: var(--kintsugi-ink);
 }
 
 .overlay .stars {

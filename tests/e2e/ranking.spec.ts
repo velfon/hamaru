@@ -91,6 +91,9 @@ test("ランキング画面: 読み込めないときは再試行できる", asy
   fail = false;
   await page.getByTestId("ranking-retry").click();
   await expect(page.getByTestId("ranking-empty")).toBeVisible();
+  // 空なら、そのまま挑戦へ進める。
+  await page.getByTestId("ranking-play").click();
+  await expect(page.getByTestId("modetag")).toContainText("challenge");
 });
 
 test("参加しない設定なら送信せず、ランキング画面にも出ない", async ({ page }) => {
@@ -126,4 +129,57 @@ test("ホームのデイリーカードからランキングへ", async ({ page 
   await page.goto("/");
   await page.getByTestId("ranking-link").click();
   await expect(page.getByTestId("ranking-screen")).toBeVisible();
+});
+
+test("ランキング画面: タブは矢印キーで切り替えられる(端では反対側へ回る)", async ({ page }) => {
+  await page.goto("/#/ranking");
+  await page.getByTestId("tab-daily").focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByTestId("tab-week")).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByTestId("tab-week")).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.getByTestId("tab-all")).toHaveAttribute("aria-selected", "true");
+});
+
+test("名前の入力: 変換を確定する Enter では保存せず、その後の Enter で保存する", async ({
+  page,
+}) => {
+  await page.goto("/#/ranking");
+  await expect(page.getByTestId("my-name")).toHaveText("Celadon Potter 0421");
+  await page.getByTestId("rename").click();
+  const input = page.getByTestId("name-input");
+  await input.fill("ろくろ");
+  for (const init of [{ isComposing: true }, { keyCode: 229 }]) {
+    await input.evaluate(
+      (node, extra) =>
+        node.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, ...extra })),
+      init,
+    );
+  }
+  await expect(page.getByTestId("name-dialog")).toBeVisible();
+  expect(leaderboardPosts(page).some((p) => p.path === "/api/profile")).toBe(false);
+
+  await input.press("Enter");
+  await expect(page.getByTestId("name-dialog")).toHaveCount(0);
+  const saved = leaderboardPosts(page).filter((p) => p.path === "/api/profile");
+  expect(saved.map((p) => p.body["nickname"])).toEqual(["ろくろ"]);
+});
+
+test("結果画面が出ている間、Tab は後ろのボタンへ抜けない。閉じれば元に戻る", async ({ page }) => {
+  await gotoState(page, deadDaily(), "/daily");
+  await dragPiece(page, 5, 5);
+  await expect(page.getByTestId("gameover")).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator("#app")).toHaveAttribute("inert", "");
+  await page.getByTestId("retry-daily").click();
+  await expect(page.locator("#app")).not.toHaveAttribute("inert", "");
+  await page.getByTestId("back").click();
+  await expect(page.getByTestId("home-screen")).toBeVisible();
+});
+
+test("ランキング画面: 自分の順位を読めないとき、記録が無いとは言わない", async ({ page }) => {
+  await page.route("**/api/leaderboard/me**", (route) => route.fulfill({ status: 503 }));
+  await page.goto("/#/ranking");
+  await expect(page.getByTestId("ranking-list").locator("li")).toHaveCount(3);
+  await expect(page.getByTestId("my-rank")).toHaveText("…");
 });

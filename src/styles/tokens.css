@@ -21,7 +21,8 @@
   --ink: #f1ede4;
   --ink-muted: #9db0b0;
   --kintsugi: #e8c170;
-  --danger: #d96c5f;
+  --kintsugi-ink: #e8c170; /* 金の文字・記号。線や面の金は --kintsugi */
+  --danger: #e58a7d;
 
   /* 釉薬(ライト / ダーク共通) */
   --glaze-1: #e0855a; /* 柿 — 線・dot */
@@ -62,9 +63,10 @@
   --cell-empty: #e6e0d3;
   --cell-edge: #c9c0af;
   --ink: #1e2a2c;
-  --ink-muted: #5d6e6e;
+  --ink-muted: #4c5b5b;
   --kintsugi: #b8892e;
-  --danger: #b94e42;
+  --kintsugi-ink: #74520f;
+  --danger: #983a30;
 }
 
 @media (prefers-color-scheme: light) {
@@ -74,9 +76,10 @@
     --cell-empty: #e6e0d3;
     --cell-edge: #c9c0af;
     --ink: #1e2a2c;
-    --ink-muted: #5d6e6e;
+    --ink-muted: #4c5b5b;
     --kintsugi: #b8892e;
-    --danger: #b94e42;
+    --kintsugi-ink: #74520f;
+    --danger: #983a30;
   }
 }
 
