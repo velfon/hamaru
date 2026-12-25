@@ -7,6 +7,7 @@
  * - スナップ先は**かけらのバウンディングボックス左上に最も近い盤セル**(docs/01 §14 N-1)。
  * - 置けるならゴースト、さらに消える行 / 列をハイライト(`config.input.previewClears`)。
  *   空いた手持ちには、そこへ置いたら返ってくるかけらを薄く出す。
+ * - 引っぱらずに**タップしただけ**のとき(盤でも手持ちでも)は `onTap` で知らせる。
  * - 盤外 / 置けない位置でのドロップ、`pointercancel`、タブ非表示、画面回転はキャンセル。
  */
 import type { Cell, Piece, ResolvedConfig } from "../core/types";
@@ -41,7 +42,12 @@ export interface DragOptions {
   config: ResolvedConfig;
   reduced: () => boolean;
   previewClears: () => boolean;
+  /** 引っぱらずにタップだけした(何も置かれない)。操作の案内に使う。 */
+  onTap?: () => void;
 }
+
+/** これより動かなければ、引っぱったのではなくタップとみなす(px)。 */
+const TAP_SLOP = 6;
 
 export interface DragController {
   destroy(): void;
@@ -61,13 +67,16 @@ interface DragState {
   target: { x: number; y: number } | null;
   left: number;
   top: number;
+  startX: number;
+  startY: number;
+  moved: boolean;
 }
 
 export function createDrag(opts: DragOptions): DragController {
   const { boardView, handView, host, config } = opts;
   const layer = el("div", { class: "draglayer", "aria-hidden": "true" });
-  // マスの寸法(`--unit`)は `.game` の中でしか決まらない。body に置くと 0×0 になって見えない。
-  (boardView.root.closest(".game") ?? document.body).appendChild(layer);
+  // マスの寸法(`--unit`)は画面の中でしか決まらない。body に置くと 0×0 になって見えない。
+  (boardView.root.closest(".screen") ?? document.body).appendChild(layer);
 
   let drag: DragState | null = null;
 
@@ -221,6 +230,9 @@ export function createDrag(opts: DragOptions): DragController {
       target: null,
       left: 0,
       top: 0,
+      startX: ev.clientX,
+      startY: ev.clientY,
+      moved: false,
     };
 
     try {
@@ -242,6 +254,9 @@ export function createDrag(opts: DragOptions): DragController {
   function onPointerMove(ev: PointerEvent): void {
     if (drag === null || ev.pointerId !== drag.pointerId) return;
     ev.preventDefault();
+    if (Math.hypot(ev.clientX - drag.startX, ev.clientY - drag.startY) > TAP_SLOP) {
+      drag.moved = true;
+    }
     move(ev.clientX, ev.clientY);
   }
 
@@ -249,8 +264,9 @@ export function createDrag(opts: DragOptions): DragController {
     if (drag === null || ev.pointerId !== drag.pointerId) return;
     const current = drag;
     const target = current.target;
-    if (target === null) {
+    if (target === null || !current.moved) {
       returnToHand();
+      if (!current.moved) opts.onTap?.();
       return;
     }
     // 着地セルとのずれ(吸着演出用)。
@@ -269,12 +285,18 @@ export function createDrag(opts: DragOptions): DragController {
     returnToHand();
   }
 
+  /** 盤の中で押して離した(引っぱってきたときの click は盤には届かない)。 */
+  function onBoardClick(): void {
+    if (drag === null && host.isPlaying()) opts.onTap?.();
+  }
+
   const onVisibility = (): void => {
     if (document.visibilityState === "hidden") returnToHand();
   };
   const onResize = (): void => returnToHand();
 
   handView.root.addEventListener("pointerdown", onPointerDown);
+  boardView.root.addEventListener("click", onBoardClick);
   document.addEventListener("pointermove", onPointerMove, { passive: false });
   document.addEventListener("pointerup", onPointerUp);
   document.addEventListener("pointercancel", onPointerCancel);
@@ -286,6 +308,7 @@ export function createDrag(opts: DragOptions): DragController {
     destroy() {
       returnToHand();
       handView.root.removeEventListener("pointerdown", onPointerDown);
+      boardView.root.removeEventListener("click", onBoardClick);
       document.removeEventListener("pointermove", onPointerMove);
       document.removeEventListener("pointerup", onPointerUp);
       document.removeEventListener("pointercancel", onPointerCancel);

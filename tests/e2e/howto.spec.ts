@@ -3,7 +3,7 @@
  * 文言ではなく「置いたら盤と手持ちが変わる」ことを見る。
  */
 import { expect } from "@playwright/test";
-import { expectEvent, firstRun, test } from "./helpers";
+import { dragPiece, expectEvent, firstRun, grabPiece, test } from "./helpers";
 
 const filled = (page: import("@playwright/test").Page, sel: string) =>
   page.locator(`${sel} .cell:not([data-c="0"])`);
@@ -13,18 +13,16 @@ test("ホームから開き、1 手置くと盤とかけらが変わる", async 
   await page.getByTestId("howto-link").click();
   await expect(page.getByTestId("howto-screen")).toBeVisible();
 
-  const board = page.locator(".howto__board");
-  const hand = page.getByTestId("howto-hand");
-  await expect(filled(page, ".howto__board")).toHaveCount(8); // START の 8 マス
-  await expect(filled(page, '[data-testid="howto-hand"]')).toHaveCount(1); // 最初は 1 マス
+  await expect(filled(page, ".board")).toHaveCount(8); // START の 8 マス
+  await expect(filled(page, '[data-testid="hand"]')).toHaveCount(1); // 最初は 1 マス
 
-  await board.locator('.cell[data-x="4"][data-y="0"]').click();
+  // 本編と同じく、引っぱって置く。
+  await dragPiece(page, 4, 0);
 
   // 置いた分だけ盤が増え、まわりの形が返ってくるので手持ちが 2 マスになる(熱 1 → 2)。
-  await expect(filled(page, ".howto__board")).toHaveCount(9);
-  await expect(filled(page, '[data-testid="howto-hand"]')).toHaveCount(2);
+  await expect(filled(page, ".board")).toHaveCount(9);
+  await expect(filled(page, '[data-testid="hand"]')).toHaveCount(2);
   await expect(page.getByTestId("howto-caption")).not.toHaveText("");
-  await expect(hand).toBeVisible();
 });
 
 test("おまかせで 1 手 / はじめから(キーボードでも同じことができる)", async ({ page }) => {
@@ -34,10 +32,10 @@ test("おまかせで 1 手 / はじめから(キーボードでも同じこと�
 
   await page.getByTestId("howto-auto").click();
   await expect(page.getByTestId("howto-caption")).not.toHaveText(before ?? "");
-  await expect(filled(page, ".howto__board")).toHaveCount(9);
+  await expect(filled(page, ".board")).toHaveCount(9);
 
   await page.getByTestId("howto-reset").click();
-  await expect(filled(page, ".howto__board")).toHaveCount(8);
+  await expect(filled(page, ".board")).toHaveCount(8);
   await expect(page.getByTestId("howto-caption")).toHaveText(before ?? "");
 });
 
@@ -86,3 +84,48 @@ test("共有リンクでも、遊んだことのある人は今日の挑戦へ�
   await expect(page.getByTestId("board")).toBeVisible();
   await expect(page.getByTestId("howto-screen")).toHaveCount(0);
 });
+
+test("本編と同じ操作で動く: 狙うと予告が出て、タップだけなら引っぱり方を伝える", async ({
+  page,
+}) => {
+  await page.goto("/#/howto");
+  await expect(page.getByTestId("howto-start")).toBeVisible();
+
+  // タップでは置かれない。無反応にもしない。
+  await page.locator("#c-4-0").click();
+  await expect(page.getByTestId("howto-caption")).toContainText("drag it onto the board");
+  await expect(filled(page, ".board")).toHaveCount(8);
+
+  const drop = await grabPiece(page, 4, 0);
+  await expect(page.getByTestId("next-piece")).toBeVisible();
+  await drop();
+  await expect(filled(page, ".board")).toHaveCount(9);
+});
+
+test("矢印と Enter でも 1 手置け、「はじめる」は Enter で押せる", async ({ page }) => {
+  await page.goto("/#/howto");
+  await expect(page.getByTestId("howto-start")).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(filled(page, ".board")).toHaveCount(9);
+  await page.getByTestId("howto-start").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("game-screen")).toBeVisible();
+});
+
+for (const [width, height] of [
+  [393, 659],
+  [360, 640],
+  [812, 375],
+  [667, 375],
+] as const) {
+  test(`「はじめる」までが 1 画面に収まる(${width}×${height})`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/#/howto");
+    await expect(page.getByTestId("howto-start")).toBeVisible();
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    await expect(page.getByTestId("howto-start")).toBeInViewport({ ratio: 1 });
+    await expect(page.getByTestId("hand")).toBeInViewport({ ratio: 1 });
+    await expect(page.locator(".board")).toBeInViewport({ ratio: 1 });
+  });
+}

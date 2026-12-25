@@ -19,6 +19,7 @@
   "game.streak": "ストリーク",
   "game.back": "ホームへ戻る",
   "game.next": "次",
+  "game.dragHint": "かけらを押さえたまま、盤まで引っぱってください",
   "game.sound.on": "音を止める",
   "game.sound.off": "音を鳴らす",
   "game.daily": "今日の挑戦{no}",

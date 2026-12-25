@@ -19,6 +19,7 @@
   "game.streak": "Streak",
   "game.back": "Back to home",
   "game.next": "Next",
+  "game.dragHint": "Hold the shard and drag it onto the board",
   "game.sound.on": "Turn sound off",
   "game.sound.off": "Turn sound on",
   "game.daily": "Today's challenge{no}",

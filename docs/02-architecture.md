@@ -56,7 +56,7 @@ hamaru/
 │   │   ├── keyboard.ts
 │   │   ├── fx.ts              # 演出(吸着・金継ぎ消去・全消し)
 │   │   ├── preview.ts         # 「ここに置いたら」の予告(place の空撃ち)
-│   │   ├── first-run.ts       # 初回だけ遊び方を挟む
+│   │   ├── first-run.ts       # 初回だけ遊び方を挟む・引っぱり方の案内
 │   │   ├── share.ts
 │   │   └── components/{button,toast,dialog}.ts
 │   ├── audio/                 # BGM と効果音(10 参照)。音源ファイルは持たない

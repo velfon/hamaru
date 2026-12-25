@@ -557,6 +557,9 @@ p {
 .toasts {
   position: fixed;
   left: 50%;
+  /* left: 50% だけだと幅が画面の半分までになり、短い文も折り返してしまう */
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--gutter));
   bottom: calc(24px + env(safe-area-inset-bottom));
   transform: translateX(-50%);
   display: flex;
@@ -917,34 +920,38 @@ dialog.dialog::backdrop {
 /* 見本の窯は本編と同じ .board / .cell を使う(見た目が食い違わない)。   */
 /* ------------------------------------------------------------------ */
 
+/* 盤・手持ちは本編と同じ部品。「はじめる」までが 1 画面に収まるよう、盤のほうを縮める。 */
 .howto {
   --n: 6;
-  --unit: min(48px, calc((100vw - 2 * var(--gutter) - 7 * 4px) / 6));
+  --board: clamp(196px, 100dvh - 440px, min(100vw - 2 * var(--gutter), 312px));
+  --unit: calc(var(--board) / (var(--n) * 1.08 + 0.08));
   --grout: calc(var(--unit) * 0.08);
   --tile-radius: calc(var(--unit) * 0.14);
 }
 
-.howto__lead {
-  margin: 2px 0 18px;
-  color: var(--ink-muted);
-  line-height: 1.7;
-}
-
-.howto__stage {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-}
-
-.howto .howto__board {
-  width: max-content;
+.howto .hand {
   height: auto;
-  cursor: pointer;
+  margin-top: 10px;
+}
+
+/* 最初の 1 手を置くまで、手持ちが盤のほうへ小さく持ち上がって「引っぱれる」ことを見せる。 */
+.howto[data-waiting="1"] .slot:not([data-dragging="1"]) > .slot__grid {
+  animation: howto-lift 1.8s var(--ease-out) 0.6s 4;
+}
+
+@keyframes howto-lift {
+  0%,
+  55%,
+  100% {
+    transform: translateY(0);
+  }
+  25% {
+    transform: translateY(-14px);
+  }
 }
 
 /* いま返ってきた形がどこから来たかを、金の枠で 1 回だけ見せる。 */
-.howto .howto__board .cell[data-window="1"]::after {
+.howto .board .cell[data-window="1"]::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -965,35 +972,80 @@ dialog.dialog::backdrop {
   }
 }
 
-.howto__hand {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  min-height: calc(var(--unit) * 2.2);
-}
-
-.howto__slot .slot__grid {
-  display: grid;
-  gap: var(--grout);
-}
-
 .howto__caption {
-  margin: 16px 0 0;
+  margin: 0 0 12px;
   min-height: 3.4em;
   line-height: 1.7;
 }
 
 .howto__controls {
   display: flex;
+  justify-content: center;
   gap: 10px;
-  margin: 6px 0 0;
+  margin: 6px 0 14px;
+}
+
+/* 横長: 本編と同じく盤を左、手持ちを右に置き、「はじめる」まで 1 画面に収める。 */
+@media (max-height: 500px) and (orientation: landscape) {
+  .howto {
+    --board: clamp(196px, 100dvh - 88px, 300px);
+    width: min(100vw, 760px);
+    display: grid;
+    grid-template:
+      "bar caption" auto
+      "board hand" 1fr
+      "board controls" auto
+      "board start" auto
+      "luck luck" auto / var(--board) 1fr;
+    column-gap: 24px;
+    align-content: start;
+  }
+
+  .howto > .topbar {
+    grid-area: bar;
+  }
+
+  /* 見出しは画面幅で大きくなるので、盤の幅に 1 行で収まる大きさに抑える */
+  .howto .topbar__title {
+    font-size: 24px;
+    white-space: nowrap;
+  }
+
+  .howto > .howto__caption {
+    grid-area: caption;
+    margin: 0;
+    min-height: 0;
+    align-self: center;
+  }
+
+  .howto > .boardwrap {
+    grid-area: board;
+  }
+
+  .howto > .hand {
+    grid-area: hand;
+    margin-top: 0;
+    min-height: 0;
+  }
+
+  .howto > .howto__controls {
+    grid-area: controls;
+  }
+
+  .howto > .btn {
+    grid-area: start;
+  }
+
+  .howto > .howto__luck {
+    grid-area: luck;
+  }
 }
 
 /* 最後の 1 文。継ぎ目を短く走らせて、ここで話が閉じることを示す。 */
 .howto__luck {
   position: relative;
-  margin: 26px 0 20px;
-  padding-top: 22px;
+  margin: 22px 0 20px;
+  padding-top: 18px;
   border-top: 1px solid var(--cell-edge);
   color: var(--ink-muted);
   font-size: var(--fs-small);
