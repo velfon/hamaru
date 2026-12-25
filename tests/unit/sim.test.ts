@@ -283,13 +283,14 @@ describe("sim / bots", () => {
       moves++;
     }
     expect(moves).toBeGreaterThan(5);
-  });
+  }, 60_000);
 
   it.each(BOTS)("$name は同じシードで同じ結果(決定的)", (bot) => {
     const a = playGame(bot, CONFIG, "sim:1:0");
     const b = playGame(bot, CONFIG, "sim:1:0");
     expect(a).toEqual(b);
-  });
+    // lookahead は 1 本が数百手。CI の混み具合で既定の 5 秒を超えることがある。
+  }, 60_000);
 
   it("中央値スコアの順位が random < greedy < lookahead(docs/07 M2 受け入れ)", () => {
     // 逆手は上手いボットほどゲームが長い(先読みは中央 370 手)。本数は少なくてよい。
