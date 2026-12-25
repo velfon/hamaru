@@ -306,7 +306,7 @@ export function levelScreen(container: HTMLElement, query: URLSearchParams): Scr
       }),
     );
 
-    const panel = el("div", { class: "overlay__panel" }, [
+    const info = el("div", { class: "overlay__info" }, [
       el("div", { class: "overlay__title" }, [
         reason === "clear"
           ? t("level.clear.title", { n: no })
@@ -314,16 +314,14 @@ export function levelScreen(container: HTMLElement, query: URLSearchParams): Scr
       ]),
       reason === "clear"
         ? starsView(stars, "level-stars")
-        : el(
-            "div",
-            { class: "overlay__rank overlay__rank--muted", "data-testid": "level-fail-reason" },
-            [t(outOfMoves ? "level.fail.moves" : "level.fail.stuck")],
-          ),
+        : el("div", { class: "overlay__reason", "data-testid": "level-fail-reason" }, [
+            t(outOfMoves ? "level.fail.moves" : "level.fail.stuck"),
+          ]),
       el("div", { class: "overlay__score", "data-testid": "final-score" }, [
         formatNumber(state.score),
       ]),
-      actions,
     ]);
+    const panel = el("div", { class: "overlay__panel" }, [info, actions]);
     overlay = el(
       "div",
       {

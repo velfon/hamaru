@@ -487,20 +487,36 @@ export function gameScreen(mode: Mode) {
     ): void {
       keyboard.deselect();
       const actions = el("div", { class: "overlay__actions" });
-      const panel = el("div", { class: "overlay__panel" }, [
-        el("div", { class: "overlay__title" }, [t("over.title")]),
+      // エンドレスで自己ベストに届かなかった回は、あと何点だったかを出す(docs/01 §9.3)。
+      const best = statsStore.get().bestScore;
+      const showsBest = mode === "endless" && best > state.score;
+      const info = el("div", { class: "overlay__info" }, [
+        el("div", { class: "overlay__head" }, [
+          el("div", { class: "overlay__title" }, [t("over.title")]),
+          el("div", { class: "overlay__reason", "data-testid": "over-reason" }, [
+            t("level.fail.stuck"),
+          ]),
+        ]),
         newBest ? el("div", { class: "overlay__newbest" }, [t("over.newBest")]) : null,
         el("div", { class: "overlay__score", "data-testid": "final-score" }, [
           formatNumber(state.score),
         ]),
+        showsBest
+          ? el("div", { class: "overlay__reason", "data-testid": "over-best" }, [
+              t("over.toBest", {
+                score: formatNumber(best),
+                n: formatNumber(best - state.score),
+              }),
+            ])
+          : null,
         el("div", { class: "overlay__grid" }, [
           statBlock(t("over.lines"), formatNumber(state.linesCleared)),
           statBlock(t("over.streak"), formatNumber(state.longestStreak)),
           statBlock(t("over.moves"), formatNumber(state.moves)),
         ]),
         submission === null ? null : rankLine(submission),
-        actions,
       ]);
+      const panel = el("div", { class: "overlay__panel" }, [info, actions]);
 
       if (mode === "daily") {
         actions.append(

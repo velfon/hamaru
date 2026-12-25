@@ -9,7 +9,7 @@
  * (docs/02 §11 N-15)。読み込みが終わるまでは枠だけを出す。
  */
 import { addMessages, getLang, t } from "../../i18n";
-import { iconButton, ICON_BACK } from "../components/button";
+import { button, iconButton, ICON_BACK } from "../components/button";
 import { el } from "../dom";
 import { navigate, type Screen } from "../router";
 
@@ -150,7 +150,17 @@ function render(container: HTMLElement): void {
 export function aboutScreen(container: HTMLElement): Screen {
   let unmounted = false;
   // 文言が届くまでは空の画面(戻るだけは効く)。ほぼ一瞬で入れ替わる。
-  container.appendChild(el("div", { class: "screen about", "data-testid": "about-screen" }));
+  const shell = el("div", { class: "screen about", "data-testid": "about-screen" }, [
+    el("div", { class: "topbar" }, [
+      iconButton({
+        label: t("game.back"),
+        paths: ICON_BACK,
+        testId: "back",
+        onClick: () => navigate("/settings"),
+      }),
+    ]),
+  ]);
+  container.appendChild(shell);
   // 表示中の言語のぶんだけ読む(言語を変えると画面を作り直すので、その時に読み直す)。
   const lang = getLang();
   const loading =
@@ -162,7 +172,16 @@ export function aboutScreen(container: HTMLElement): Screen {
       render(container);
     },
     () => {
-      /* 版の入れ替え直後など。開き直せば読み込み直す */
+      // 版の入れ替え直後や電波が悪いとき。ページごと読み直せば、新しい版のファイルを取りに行く。
+      if (unmounted) return;
+      shell.appendChild(
+        button({
+          label: t("ranking.retry"),
+          variant: "secondary",
+          testId: "about-retry",
+          onClick: () => location.reload(),
+        }),
+      );
     },
   );
 

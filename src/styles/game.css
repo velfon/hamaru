@@ -492,11 +492,13 @@
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: color-mix(in oklab, var(--kiln), transparent 15%);
+  background: color-mix(in oklab, var(--kiln), transparent 6%);
   display: flex;
-  align-items: center;
-  justify-content: center;
   padding: var(--gutter);
+  /* 入りきらない端末では中をスクロールする。中央寄せは中身の margin: auto で行う
+     (align-items: center だと、はみ出した上端へスクロールで戻れない) */
+  overflow-y: auto;
+  overscroll-behavior: contain;
   animation: fade-in 200ms var(--ease-out);
 }
 
@@ -508,9 +510,26 @@
 
 .overlay__panel {
   width: min(100%, 400px);
+  margin: auto;
   display: flex;
   flex-direction: column;
   gap: 18px;
+}
+
+.overlay__info {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* 終わった理由・自己ベストまでの差 */
+.overlay__reason {
+  color: var(--ink-muted);
+  font-size: var(--fs-small);
+}
+
+.overlay__head .overlay__reason {
+  margin-top: 4px;
 }
 
 .overlay__title {
@@ -569,6 +588,47 @@
   gap: 8px;
 }
 
+/* ランキングの順位(docs/08 §7)。送信中・失敗は控えめに */
+.overlay__rank {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 4px 0 14px;
+  color: var(--ink);
+}
+
+.overlay__rank b {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--kintsugi);
+}
+
+.overlay__rank span {
+  color: var(--ink-muted);
+  font-size: var(--fs-small);
+}
+
+.overlay__rank--muted {
+  color: var(--ink-muted);
+  font-size: var(--fs-small);
+}
+
+/* 背の低い画面: 自己ベスト更新と順位が重なっても、最後のボタンまで収める */
+@media (max-height: 700px) {
+  .overlay__panel,
+  .overlay__info {
+    gap: 12px;
+  }
+
+  .overlay__grid {
+    padding: 12px 0;
+  }
+
+  .overlay__rank {
+    margin: 0;
+  }
+}
+
 /* ------------------------------------------------------------------ */
 /* 横長(高さ < 500px): 盤を左、手持ちを右(docs/03 §4)                   */
 /* ------------------------------------------------------------------ */
@@ -598,31 +658,36 @@
   .heat {
     justify-content: center;
   }
-}
 
-/* ランキングの順位(docs/08 §7)。送信中・失敗は控えめに */
-.overlay__rank {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 4px 0 14px;
-  color: var(--ink);
-}
+  /* 結果を左、ボタンを右。縦に積むと、下のボタンが画面の外に出る */
+  .overlay__panel {
+    width: min(100%, 720px);
+    flex-direction: row;
+    align-items: center;
+    gap: 32px;
+  }
 
-.overlay__rank b {
-  font-family: var(--font-display);
-  font-weight: 700;
-  color: var(--kintsugi);
-}
+  .overlay__info,
+  .overlay__actions {
+    flex: 1;
+    min-width: 0;
+  }
 
-.overlay__rank span {
-  color: var(--ink-muted);
-  font-size: var(--fs-small);
-}
+  .overlay__info {
+    gap: 10px;
+  }
 
-.overlay__rank--muted {
-  color: var(--ink-muted);
-  font-size: var(--fs-small);
+  .overlay__score {
+    font-size: 48px;
+  }
+
+  .overlay__grid {
+    padding: 10px 0;
+  }
+
+  .overlay__rank {
+    margin: 0;
+  }
 }
 
 /* 素焼きの欠片(レベルの障害物。docs/09 §1)。釉薬を掛けていない素地: 艶なし・細い斜線 */

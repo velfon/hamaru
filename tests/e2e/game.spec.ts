@@ -379,3 +379,48 @@ test("keyboard: ほかのボタンにフォーカスがあるとき、Enter は�
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("home-screen")).toBeVisible();
 });
+
+for (const [mode, w, h] of [
+  ["daily", 734, 343],
+  ["endless", 734, 343],
+  ["daily", 360, 640],
+] as const) {
+  test(`ゲームオーバーのボタンがすべて画面に収まる(${mode} ${w}×${h})`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    const state = makeState({ mode, board: almostDead(), heat: 5 });
+    await gotoState(page, state, mode === "daily" ? "/daily" : "/play");
+    await dragPiece(page, 0, 0);
+    const overlay = page.getByTestId("gameover");
+    await expect(overlay).toBeVisible({ timeout: 10_000 });
+    if (mode === "daily") await expect(page.getByTestId("daily-best")).toBeVisible();
+    for (const button of await overlay.locator("button").all()) {
+      await expect(button).toBeInViewport({ ratio: 1 });
+    }
+    await expect(page.getByTestId("over-reason")).toBeInViewport({ ratio: 1 });
+  });
+}
+
+test("ゲームオーバー: ごく小さい画面でも、スクロールして最後のボタンまで届く", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 420 });
+  await gotoState(page, makeState({ mode: "daily", board: almostDead(), heat: 5 }), "/daily");
+  await dragPiece(page, 0, 0);
+  await expect(page.getByTestId("daily-best")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId("over-reason")).toBeVisible();
+  await page.getByTestId("over-home").click();
+  await expect(page.getByTestId("home-screen")).toBeVisible();
+});
+
+test("ゲームオーバー: 自己ベストに届かなければ、あと何点かを出す(docs/01 §9.3)", async ({
+  page,
+}) => {
+  await gotoState(page, makeState({ board: almostDead(), heat: 5, score: 100 }), "/play");
+  await dragPiece(page, 0, 0);
+  await expect(page.getByTestId("final-score")).toHaveText("101", { timeout: 10_000 });
+  await expect(page.getByTestId("over-best")).toHaveCount(0); // 更新した回
+
+  await gotoState(page, makeState({ board: almostDead(), heat: 5, score: 60 }), "/play");
+  await dragPiece(page, 0, 0);
+  await expect(page.getByTestId("over-best")).toHaveText("40 short of your best, 101", {
+    timeout: 10_000,
+  });
+});
