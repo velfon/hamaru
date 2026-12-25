@@ -6,6 +6,7 @@
  *   手持ち表示(0.7 倍)から盤のセルサイズへ 120ms で拡大する。マウスはオフセット 0。
  * - スナップ先は**かけらのバウンディングボックス左上に最も近い盤セル**(docs/01 §14 N-1)。
  * - 置けるならゴースト、さらに消える行 / 列をハイライト(`config.input.previewClears`)。
+ *   空いた手持ちには、そこへ置いたら返ってくるかけらを薄く出す。
  * - 盤外 / 置けない位置でのドロップ、`pointercancel`、タブ非表示、画面回転はキャンセル。
  */
 import type { Cell, Piece, ResolvedConfig } from "../core/types";
@@ -19,6 +20,8 @@ export interface PlacementPreview {
   color: Cell;
   rows: number[];
   cols: number[];
+  /** ここに置いたら返ってくるかけら。置けない / そこで面が終わるなら null。 */
+  next: Piece | null;
 }
 
 /** ゲーム画面が提供する「置く」ための最小の窓口。drag と keyboard が共有する。 */
@@ -63,7 +66,8 @@ interface DragState {
 export function createDrag(opts: DragOptions): DragController {
   const { boardView, handView, host, config } = opts;
   const layer = el("div", { class: "draglayer", "aria-hidden": "true" });
-  document.body.appendChild(layer);
+  // マスの寸法(`--unit`)は `.game` の中でしか決まらない。body に置くと 0×0 になって見えない。
+  (boardView.root.closest(".game") ?? document.body).appendChild(layer);
 
   let drag: DragState | null = null;
 
@@ -106,7 +110,9 @@ export function createDrag(opts: DragOptions): DragController {
       cell.x >= 0 && cell.y >= 0 && cell.x + shape.w <= host.size && cell.y + shape.h <= host.size;
     const preview = inRange
       ? host.preview(cell.x, cell.y)
-      : { valid: false, cells: [], color: 0 as Cell, rows: [], cols: [] };
+      : { valid: false, cells: [], color: 0 as Cell, rows: [], cols: [], next: null };
+
+    handView.setNext(preview.next);
 
     if (preview.valid) {
       drag.target = cell;
@@ -141,6 +147,7 @@ export function createDrag(opts: DragOptions): DragController {
     drag = null;
     boardView.clearGhost();
     boardView.setClearPreview([], []);
+    handView.setNext(null);
     handView.setDragging(false);
     current.node.remove();
   }
@@ -155,6 +162,7 @@ export function createDrag(opts: DragOptions): DragController {
     drag = null;
     boardView.clearGhost();
     boardView.setClearPreview([], []);
+    handView.setNext(null);
 
     const finish = (): void => {
       current.node.remove();

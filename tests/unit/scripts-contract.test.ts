@@ -5,7 +5,7 @@
  *   (テレメトリの version と /api/health の version を一致させる。topErrors の isNew 判定に使う)
  */
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const pkg = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as {
@@ -83,6 +83,31 @@ describe("配信ヘッダ(docs/02 §10)", () => {
     ]) {
       expect(headers).toContain(header);
     }
+  });
+});
+
+describe("共有リンクのカード(docs/03 §8)", () => {
+  const html = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
+  const og = (name: string): string =>
+    html.match(new RegExp(`property="og:${name}"\\s+content="([^"]+)"`))?.[1] ?? "";
+
+  it("題・説明・画像がそろい、画像は絶対 URL で実在する", () => {
+    expect(og("title")).toContain("HAMARU");
+    expect(og("description")).not.toBe("");
+    expect(html).toContain('name="twitter:card" content="summary_large_image"');
+    const image = new URL(og("image"));
+    expect(image.origin).toBe(new URL(og("url")).origin);
+    const file = statSync(new URL(`../../public${image.pathname}`, import.meta.url));
+    expect(file.size).toBeGreaterThan(10_000);
+    expect(file.size).toBeLessThan(300_000);
+  });
+
+  it("画像は PWA の precache に入れない(遊ぶ人の端末には要らない)", () => {
+    const config = readFileSync(new URL("../../vite.config.ts", import.meta.url), "utf8");
+    const patterns = config.match(/globPatterns:\s*\[([^\]]+)\]/)?.[1] ?? "";
+    expect(patterns).toContain("png");
+    expect(patterns).not.toMatch(/jpe?g/);
+    expect(og("image")).toMatch(/\.jpg$/);
   });
 });
 

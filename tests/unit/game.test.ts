@@ -6,8 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { DEFAULT_CONFIG } from "../../src/config";
-import { canPlace, createBoard, isBoardEmpty } from "../../src/core/board";
-import { pieceSizeFor } from "../../src/core/derive";
+import { canPlace, createBoard, isBoardEmpty, validPositions } from "../../src/core/board";
 import {
   deserialize,
   newGame,
@@ -145,9 +144,21 @@ describe("熱(docs/01 §5.3)", () => {
     expect(result.nextPiece.cells).toHaveLength(1);
   });
 
-  it("nextPieceSize は熱と config から決まる", () => {
-    const s = emptyGame({ heat: 5 });
-    expect(nextPieceSize(s, config)).toBe(pieceSizeFor(5, config.sakate));
+  it("nextPieceSize は、消さずに置いたとき実際に来るかけらの大きさ", () => {
+    let s = newGame(config, "endless", "next-size", 0);
+    let checked = 0;
+    for (let i = 0; i < 30 && s.status === "playing"; i++) {
+      const promised = nextPieceSize(s, config);
+      const spots = validPositions(s.board, s.size, s.piece);
+      const spot = spots[(i * 5) % spots.length];
+      if (spot === undefined) break;
+      const { state: after, result } = place(s, config, spot[0], spot[1]);
+      const cleared = result.clearedRows.length + result.clearedCols.length > 0;
+      expect(after.piece.cells).toHaveLength(cleared ? 1 : promised);
+      if (!cleared) checked++;
+      s = after;
+    }
+    expect(checked).toBeGreaterThan(8);
   });
 });
 

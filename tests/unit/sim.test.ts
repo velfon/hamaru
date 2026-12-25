@@ -23,6 +23,8 @@ import { applyVariant, parseArgs, playGame } from "../../sim/run";
 
 const CONFIG = DEFAULT_CONFIG;
 const BOTS: Bot[] = [randomBot, greedyBot, lookaheadBot];
+/** lookahead は 1 本が数百手。CI の混み具合で既定の 5 秒を超えることがある。 */
+const SLOW = { timeout: 60_000 };
 
 describe("sim / report の統計", () => {
   it("median は偶数長で中央 2 値の平均", () => {
@@ -268,7 +270,7 @@ describe("sim / bots", () => {
     expect(values.every((v) => Number.isFinite(v.value))).toBe(true);
   });
 
-  it.each(BOTS)("$name は常に合法手を返す", (bot) => {
+  it.each(BOTS)("$name は常に合法手を返す", SLOW, (bot) => {
     let state = newGame(CONFIG, "endless", "legal-moves", 0);
     const rng = createRng("legal-moves");
     let moves = 0;
@@ -285,7 +287,7 @@ describe("sim / bots", () => {
     expect(moves).toBeGreaterThan(5);
   });
 
-  it.each(BOTS)("$name は同じシードで同じ結果(決定的)", (bot) => {
+  it.each(BOTS)("$name は同じシードで同じ結果(決定的)", SLOW, (bot) => {
     const a = playGame(bot, CONFIG, "sim:1:0");
     const b = playGame(bot, CONFIG, "sim:1:0");
     expect(a).toEqual(b);

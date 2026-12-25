@@ -152,9 +152,12 @@ export function place(
   };
 }
 
-/** 次のかけらの大きさ(UI の「熱」表示用)。 */
+/**
+ * 次のかけらの大きさ(UI の「熱」表示用)。**消さずに置いた場合**の値(消せば 1)。
+ * `state.heat` のままだと、いま手に持っているかけらの大きさになってしまう。
+ */
 export function nextPieceSize(state: GameState, config: ResolvedConfig): number {
-  return pieceSizeFor(state.heat, config.sakate);
+  return pieceSizeFor(state.heat + 1, config.sakate);
 }
 
 /* ------------------------------------------------------------------ */

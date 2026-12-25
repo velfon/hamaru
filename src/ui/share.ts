@@ -4,7 +4,7 @@
  *   HAMARU Daily #<n> (<YYYY-MM-DD>)
  *   4,520 pts · 18 lines · streak x2.0
  *   ▓▓▓▓▓▓▓░░░
- *   https://<host>/#/daily
+ *   https://<host>/?r=share#/daily
  *
  * `navigator.share` が使えれば共有シート、なければクリップボードへコピーする。
  * 数値の区切りは共有テキストでも 3 桁区切り(表示と一致させる)。
@@ -47,6 +47,14 @@ export function buildShareText(input: ShareInput): string {
     input.url,
   ];
   return lines.join("\n");
+}
+
+/**
+ * 共有に載せるリンク。`?r=share` は「共有から来た」印で、`session_start.ref` になる
+ * (docs/04 §3)。`base` はクエリとハッシュを除いた今の URL。
+ */
+export function shareUrl(base: string): string {
+  return `${base}?r=share#/daily`;
 }
 
 export type ShareMethod = "share" | "copy" | "none";

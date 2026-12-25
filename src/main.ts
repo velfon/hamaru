@@ -19,7 +19,8 @@ import {
 } from "./storage/local";
 import { detectPlatform, getQueue, initTelemetry, track, updateContext } from "./telemetry/client";
 import { initVitals } from "./telemetry/vitals";
-import { createRouter, lazyScreen, type Route } from "./ui/router";
+import { entryPath } from "./ui/first-run";
+import { createRouter, lazyScreen, parseHash, type Route } from "./ui/router";
 import { aboutScreen } from "./ui/screens/about";
 import { gameScreen } from "./ui/screens/game";
 import { levelScreen } from "./ui/screens/level";
@@ -166,6 +167,11 @@ function boot(): void {
     { path: "/levels", screen: (container) => levelsScreen(container) },
     { path: "/level", screen: levelScreen },
   ];
+
+  // 共有リンクは今日の挑戦へ直行する。初めての人はルールを知らないので、先に遊び方を挟む。
+  if (detectRef() === "share" && parseHash(location.hash).path === "/daily") {
+    history.replaceState(null, "", `#${entryPath("/daily")}`);
+  }
 
   const router = createRouter(app, routes);
   router.start();

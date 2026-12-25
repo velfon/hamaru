@@ -4,10 +4,16 @@
  *   HAMARU Daily #<n> (<YYYY-MM-DD>)
  *   4,520 pts · 18 lines · streak x2.0
  *   ▓▓▓▓▓▓▓░░░
- *   https://<host>/#/daily
+ *   https://<host>/?r=share#/daily
  */
 import { describe, expect, it } from "vitest";
-import { buildShareText, dailyLabelNo, GAUGE_STEPS, type ShareInput } from "../../src/ui/share";
+import {
+  buildShareText,
+  dailyLabelNo,
+  GAUGE_STEPS,
+  shareUrl,
+  type ShareInput,
+} from "../../src/ui/share";
 
 const base: ShareInput = {
   dailyNo: 12,
@@ -16,7 +22,7 @@ const base: ShareInput = {
   lines: 18,
   multiplier: 2,
   gaugeMax: 6000,
-  url: "https://hamaru.example/#/daily",
+  url: shareUrl("https://hamaru.example/"),
 };
 
 function lines(input: ShareInput): string[] {
@@ -30,7 +36,7 @@ describe("buildShareText", () => {
         "HAMARU Daily #12 (2026-10-12)",
         "4,520 pts · 18 lines · streak x2.0",
         "▓▓▓▓▓▓▓░░░",
-        "https://hamaru.example/#/daily",
+        "https://hamaru.example/?r=share#/daily",
       ].join("\n"),
     );
   });

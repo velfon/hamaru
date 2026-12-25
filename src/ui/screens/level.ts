@@ -12,7 +12,7 @@
  * 盤・手持ち・ドラッグ・キーボード・演出はエンドレス / デイリーと同じ部品を使う。
  * レベルは実験を適用しない既定の config で遊ぶ(面の表の前提。docs/09 §4)。
  */
-import { canPlace, fillRatio, placePiece } from "../../core/board";
+import { fillRatio, placePiece } from "../../core/board";
 import { deserialize, place, serialize, nextPieceSize } from "../../core/game";
 import { levelVariant, newLevelGame, starsFor, movesLeft } from "../../core/levels";
 import type { Cell, GameState } from "../../core/types";
@@ -31,10 +31,11 @@ import { track, updateContext } from "../../telemetry/client";
 import { createBoardView } from "../board-view";
 import { button, iconButton, ICON_BACK } from "../components/button";
 import { announce } from "../components/toast";
-import { createDrag, type PlacementHost, type PlacementPreview } from "../drag";
+import { createDrag, type PlacementHost } from "../drag";
 import { el, systemPrefersReducedMotion } from "../dom";
 import { boardClearFx, clearFx, dropFx, gameOverDelay, renderNumber, vibrate } from "../fx";
 import { createKeyboard } from "../keyboard";
+import { previewPlacement } from "../preview";
 import { createSoundControl } from "../sound";
 import { navigate, type Screen } from "../router";
 import { langStore, settingsStore } from "../store";
@@ -52,23 +53,6 @@ const fxOptions = () => ({
   clearDurationMs: config.fx.clearDurationMs,
   snapDurationMs: config.fx.snapDurationMs,
 });
-
-/** 完全に埋まった行 / 列(消去プレビュー用)。 */
-function completedLines(board: Uint8Array, size: number): { rows: number[]; cols: number[] } {
-  const rows: number[] = [];
-  const cols: number[] = [];
-  for (let i = 0; i < size; i++) {
-    let row = true;
-    let col = true;
-    for (let j = 0; j < size; j++) {
-      if ((board[i * size + j] ?? 0) === 0) row = false;
-      if ((board[j * size + i] ?? 0) === 0) col = false;
-    }
-    if (row) rows.push(i);
-    if (col) cols.push(i);
-  }
-  return { rows, cols };
-}
 
 /** 1〜3 個の星(金継ぎ色で塗る)。 */
 export function starsView(stars: number, testId?: string): HTMLElement {
@@ -188,20 +172,7 @@ export function levelScreen(container: HTMLElement, query: URLSearchParams): Scr
     size: state.size,
     isPlaying: () => state.status === "playing" && overlay === null,
     piece: () => state.piece,
-    preview(x, y): PlacementPreview {
-      const piece = state.piece;
-      if (!canPlace(state.board, state.size, piece, x, y)) {
-        return { valid: false, cells: [], color: piece.color, rows: [], cols: [] };
-      }
-      const lines = completedLines(placePiece(state.board, state.size, piece, x, y), state.size);
-      return {
-        valid: true,
-        cells: piece.cells.map(([dx, dy]): [number, number] => [x + dx, y + dy]),
-        color: piece.color,
-        rows: lines.rows,
-        cols: lines.cols,
-      };
-    },
+    preview: (x, y) => previewPlacement(state, config, x, y),
     commit(x, y, delta) {
       const piece = state.piece;
       const filledBefore = placePiece(state.board, state.size, piece, x, y);

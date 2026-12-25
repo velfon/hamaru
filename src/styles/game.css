@@ -257,6 +257,8 @@
 
 /* 次のかけらの大きさ = 熱。消すと 1 つに戻る。 */
 .heat {
+  /* 点が 1〜5 個のどれでも同じ幅。狙っている間に手持ちの位置が動かないようにする */
+  min-width: calc(3em + 5 * 14px);
   display: flex;
   align-items: center;
   gap: 5px;
@@ -283,6 +285,7 @@
 }
 
 .slot {
+  position: relative;
   appearance: none;
   border: 0;
   background: transparent;
@@ -319,8 +322,21 @@
   box-shadow: none;
 }
 
-.slot[data-dragging="1"] .slot__grid {
+.slot[data-dragging="1"] > .slot__grid,
+.slot[data-next="1"] > .slot__grid {
   opacity: 0;
+}
+
+/* 狙っている場所に置いたら返ってくるかけら。盤のゴーストと同じ「まだ本物でない」薄さにする。
+   重ねて置くので、形が変わっても枠の大きさは動かない。 */
+.slot__next {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.5;
+  pointer-events: none;
 }
 
 .slot[data-selected="1"] {
@@ -565,6 +581,7 @@
 
   .game__play {
     display: flex;
+    flex-direction: row;
     align-items: center;
     gap: 24px;
   }
@@ -576,6 +593,10 @@
     flex-direction: column;
     justify-content: center;
     max-height: var(--board);
+  }
+
+  .heat {
+    justify-content: center;
   }
 }
 

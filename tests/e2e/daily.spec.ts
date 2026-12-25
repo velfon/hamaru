@@ -52,6 +52,7 @@ test("daily: 終了 → 共有(share)→ ホームに達成が出る", async ({ 
   expect(shared).toMatch(/^HAMARU Daily( #\d+)? \(\d{4}-\d{2}-\d{2}\)/);
   expect(shared).toContain("3,001 pts · 12 lines");
   expect(shared).toMatch(/[▓░]{10}/);
+  expect(shared).toMatch(/\/\?r=share#\/daily$/);
 
   await expectEvent(page, (e) => e["event"] === "daily_result");
   await expectEvent(page, (e) => e["event"] === "share" && e["method"] === "share");

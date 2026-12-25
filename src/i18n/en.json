@@ -137,7 +137,7 @@
   "name.error.network": "Couldn't save. Check your connection",
   "toast.nameSaved": "Name saved",
   "settings.leaderboard": "Join the leaderboard",
-  "settings.leaderboard.hint": "Sends your first attempt at today's challenge",
+  "settings.leaderboard.hint": "Sends your scores from today's challenge. Your best of the day is listed",
   "home.levels": "Level {n} · ★ {stars}",
   "home.howto": "How to play",
   "level.tag": "Lv.{n}",
