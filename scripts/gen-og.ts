@@ -80,19 +80,10 @@ const outline = [
 ]
   .map((p) => p.join(","))
   .join(" ");
-const handRight = HAND.left + 2 * HAND.pitch + 14;
-const handY = HAND.top + 2.46 * HAND.pitch;
-const crack = [
-  [bx(1), by(4.55)],
-  [bx(0.42), by(4.72)],
-  [bx(0.1), by(4.6)],
-  [bx(-0.7), by(5.02)],
-  [bx(-1.35), by(4.9)],
-  [bx(-2.2), by(5.24)],
-  [handRight, handY],
-]
-  .map((p) => p.join(","))
-  .join(" ");
+/** 焼き物のひび: 細かく不規則に折れ、途中で小さく枝分かれする(まっすぐだと折れ線グラフに見える)。 */
+const CRACK =
+  "736,414 700,431 668,421 628,452 590,444 556,476 512,470 470,503 421,497 384,524 330,521 286,548 240,545 212,561";
+const BRANCHES = ["628,452 634,482 622,500", "512,470 496,446", "384,524 392,551 380,566"];
 
 const html = `<!doctype html><html lang="ja" data-theme="dark"><meta charset="utf-8"><style>
 ${read("src/styles/tokens.css").toString("utf8")}
@@ -111,7 +102,7 @@ svg{position:absolute;inset:0}
 polyline,polygon{fill:none;stroke:var(--kintsugi);stroke-linejoin:round;stroke-linecap:round}
 </style><body>
 <div class="board"><div class="plate"></div>${tiles}</div>${hand}
-<svg width="1200" height="630"><polygon points="${outline}" stroke-width="7"/><polyline points="${crack}" stroke-width="6"/></svg>
+<svg width="1200" height="630"><polygon points="${outline}" stroke-width="7"/><polyline points="${CRACK}" stroke-width="6"/>${BRANCHES.map((p) => `<polyline points="${p}" stroke-width="3"/>`).join("")}</svg>
 <h1>HAMARU</h1><p>${ja["app.tagline"].replace("、", "、<br>")}</p></body></html>`;
 
 const browser = await chromium.launch();
