@@ -159,3 +159,14 @@ test("プライバシー画面に送信内容が書いてある(docs/04 §8)", a
   await expect(about).toContainText("lovenf.org");
   await expect(about.getByTestId("about-home")).toHaveAttribute("href", "#/");
 });
+
+test("「このゲームについて」を読み込めなくても、読み直しと戻るが出る", async ({ page }) => {
+  await page.route(/\/about\.en\.json/, (route) => route.abort());
+  await page.goto("/#/about");
+  await expect(page.getByTestId("about-retry")).toBeVisible();
+  await page.unroute(/\/about\.en\.json/);
+  await page.getByTestId("about-retry").click();
+  await expect(page.getByTestId("about-home")).toBeVisible();
+  await page.getByTestId("back").click();
+  await expect(page.getByTestId("settings-screen")).toBeVisible();
+});
