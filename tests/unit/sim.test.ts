@@ -23,6 +23,8 @@ import { applyVariant, parseArgs, playGame } from "../../sim/run";
 
 const CONFIG = DEFAULT_CONFIG;
 const BOTS: Bot[] = [randomBot, greedyBot, lookaheadBot];
+/** lookahead は 1 本が数百手。CI の混み具合で既定の 5 秒を超えることがある。 */
+const SLOW = { timeout: 60_000 };
 
 describe("sim / report の統計", () => {
   it("median は偶数長で中央 2 値の平均", () => {
@@ -268,37 +270,28 @@ describe("sim / bots", () => {
     expect(values.every((v) => Number.isFinite(v.value))).toBe(true);
   });
 
-  it.each(BOTS)(
-    "$name は常に合法手を返す",
-    (bot) => {
-      let state = newGame(CONFIG, "endless", "legal-moves", 0);
-      const rng = createRng("legal-moves");
-      let moves = 0;
-      while (state.status === "playing" && moves < 200) {
-        const move = bot.chooseMove(state, CONFIG, rng);
-        if (move === null) break;
-        expect(
-          canPlace(state.board, state.size, state.piece, move.x, move.y),
-          `${bot.name}: 置けない手を返した`,
-        ).toBe(true);
-        state = place(state, CONFIG, move.x, move.y).state;
-        moves++;
-      }
-      expect(moves).toBeGreaterThan(5);
-    },
-    60_000,
-  );
+  it.each(BOTS)("$name は常に合法手を返す", SLOW, (bot) => {
+    let state = newGame(CONFIG, "endless", "legal-moves", 0);
+    const rng = createRng("legal-moves");
+    let moves = 0;
+    while (state.status === "playing" && moves < 200) {
+      const move = bot.chooseMove(state, CONFIG, rng);
+      if (move === null) break;
+      expect(
+        canPlace(state.board, state.size, state.piece, move.x, move.y),
+        `${bot.name}: 置けない手を返した`,
+      ).toBe(true);
+      state = place(state, CONFIG, move.x, move.y).state;
+      moves++;
+    }
+    expect(moves).toBeGreaterThan(5);
+  });
 
-  it.each(BOTS)(
-    "$name は同じシードで同じ結果(決定的)",
-    (bot) => {
-      const a = playGame(bot, CONFIG, "sim:1:0");
-      const b = playGame(bot, CONFIG, "sim:1:0");
-      expect(a).toEqual(b);
-      // lookahead は 1 本が数百手。CI の混み具合で既定の 5 秒を超えることがある。
-    },
-    60_000,
-  );
+  it.each(BOTS)("$name は同じシードで同じ結果(決定的)", SLOW, (bot) => {
+    const a = playGame(bot, CONFIG, "sim:1:0");
+    const b = playGame(bot, CONFIG, "sim:1:0");
+    expect(a).toEqual(b);
+  });
 
   it("中央値スコアの順位が random < greedy < lookahead(docs/07 M2 受け入れ)", () => {
     // 逆手は上手いボットほどゲームが長い(先読みは中央 370 手)。本数は少なくてよい。

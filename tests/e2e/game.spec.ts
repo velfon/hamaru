@@ -203,6 +203,14 @@ test("予告: 狙った場所から返ってくるかけらが、置く前に見
   const drop = await grabPiece(page, 4, 4);
   await expect(next).toBeVisible();
   await expect(page.locator(".heat__pip")).toHaveCount(3);
+  // 運んでいるかけらは、盤のマスと同じ大きさで見えている(以前は 0×0 で見えなかった)。
+  const carried = await page
+    .locator(".dragpiece .cell")
+    .first()
+    .evaluate((c) => (c as HTMLElement).offsetWidth);
+  const onBoard = await page.locator("#c-0-0").evaluate((c) => (c as HTMLElement).offsetWidth);
+  expect(carried).toBeGreaterThan(8);
+  expect(Math.abs(carried - onBoard)).toBeLessThanOrEqual(1);
   const promised = await shapeOf(page, '[data-testid="next-piece"] .slot__grid');
   expect(promised).toMatch(/^1:(\d)\1\1$/);
 

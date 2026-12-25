@@ -257,6 +257,8 @@
 
 /* 次のかけらの大きさ = 熱。消すと 1 つに戻る。 */
 .heat {
+  /* 点が 1〜5 個のどれでも同じ幅。狙っている間に手持ちの位置が動かないようにする */
+  min-width: calc(3em + 5 * 14px);
   display: flex;
   align-items: center;
   gap: 5px;
@@ -590,6 +592,10 @@
     flex-direction: column;
     justify-content: center;
     max-height: var(--board);
+  }
+
+  .heat {
+    justify-content: center;
   }
 }
 

@@ -66,7 +66,8 @@ interface DragState {
 export function createDrag(opts: DragOptions): DragController {
   const { boardView, handView, host, config } = opts;
   const layer = el("div", { class: "draglayer", "aria-hidden": "true" });
-  document.body.appendChild(layer);
+  // マスの寸法(`--unit`)は `.game` の中でしか決まらない。body に置くと 0×0 になって見えない。
+  (boardView.root.closest(".game") ?? document.body).appendChild(layer);
 
   let drag: DragState | null = null;
 
