@@ -30,6 +30,7 @@ import {
 import { track, updateContext } from "../../telemetry/client";
 import { createBoardView } from "../board-view";
 import { button, iconButton, ICON_BACK } from "../components/button";
+import { openOverlay } from "../components/overlay";
 import { announce } from "../components/toast";
 import { createDrag, type PlacementHost } from "../drag";
 import { el, systemPrefersReducedMotion } from "../dom";
@@ -100,7 +101,8 @@ export function levelScreen(container: HTMLElement, query: URLSearchParams): Scr
   let activeMs = resumed ? (saved?.activeMs ?? 0) : 0;
   let lastTick = Date.now();
   let ended = false;
-  let overlay: HTMLElement | null = null;
+  /** 結果画面を閉じる関数。出ていなければ null。 */
+  let closeOverlay: (() => void) | null = null;
 
   function tick(): void {
     const now = Date.now();
@@ -171,7 +173,7 @@ export function levelScreen(container: HTMLElement, query: URLSearchParams): Scr
   /* 配置 */
   const host: PlacementHost = {
     size: state.size,
-    isPlaying: () => state.status === "playing" && overlay === null,
+    isPlaying: () => state.status === "playing" && closeOverlay === null,
     piece: () => state.piece,
     preview: (x, y) => previewPlacement(state, config, x, y),
     commit(x, y, delta) {
@@ -322,7 +324,7 @@ export function levelScreen(container: HTMLElement, query: URLSearchParams): Scr
       ]),
     ]);
     const panel = el("div", { class: "overlay__panel" }, [info, actions]);
-    overlay = el(
+    const overlay = el(
       "div",
       {
         class: "overlay",
@@ -333,13 +335,12 @@ export function levelScreen(container: HTMLElement, query: URLSearchParams): Scr
       },
       [panel],
     );
-    document.body.appendChild(overlay);
-    overlay.querySelector<HTMLButtonElement>("button")?.focus();
+    closeOverlay = openOverlay(overlay);
   }
 
   function restart(): void {
-    overlay?.remove();
-    overlay = null;
+    closeOverlay?.();
+    closeOverlay = null;
     ended = false;
     activeMs = 0;
     lastTick = Date.now();
@@ -370,8 +371,8 @@ export function levelScreen(container: HTMLElement, query: URLSearchParams): Scr
       sound.destroy();
       drag.destroy();
       keyboard.destroy();
-      overlay?.remove();
-      overlay = null;
+      closeOverlay?.();
+      closeOverlay = null;
     },
   };
 }

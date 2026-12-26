@@ -23,6 +23,7 @@ import { track, updateContext } from "../../telemetry/client";
 import { createBoardView } from "../board-view";
 import { button, iconButton, ICON_BACK } from "../components/button";
 import { createSoundControl } from "../sound";
+import { openOverlay } from "../components/overlay";
 import { announce, toast } from "../components/toast";
 import { createDrag, type PlacementHost } from "../drag";
 import { submitDaily, type Result, type SubmitJson } from "../leaderboard-api";
@@ -233,7 +234,8 @@ export function gameScreen(mode: Mode) {
     const screen = el("div", { class: "screen game", "data-testid": "game-screen" }, [hud, play]);
     container.appendChild(screen);
 
-    let overlay: HTMLElement | null = null;
+    /** 結果画面を閉じる関数。出ていなければ null。 */
+    let closeOverlay: (() => void) | null = null;
 
     /* -------------------------------------------------------------- */
     /* 描画                                                             */
@@ -273,7 +275,7 @@ export function gameScreen(mode: Mode) {
     /* -------------------------------------------------------------- */
     const host: PlacementHost = {
       size: state.size,
-      isPlaying: () => state.status === "playing" && overlay === null,
+      isPlaying: () => state.status === "playing" && closeOverlay === null,
       piece: () => state.piece,
       preview: (x, y) => previewPlacement(state, config, x, y),
       commit(x, y, delta) {
@@ -558,7 +560,7 @@ export function gameScreen(mode: Mode) {
         }),
       );
 
-      overlay = el(
+      const overlay = el(
         "div",
         {
           class: "overlay",
@@ -569,9 +571,7 @@ export function gameScreen(mode: Mode) {
         },
         [panel],
       );
-      document.body.appendChild(overlay);
-      const first = overlay.querySelector<HTMLButtonElement>("button");
-      first?.focus();
+      closeOverlay = openOverlay(overlay);
     }
 
     async function onShare(dailyNo: number): Promise<void> {
@@ -596,8 +596,8 @@ export function gameScreen(mode: Mode) {
 
     /** 同じ画面のまま新しいゲームを始める。 */
     function restart(): void {
-      overlay?.remove();
-      overlay = null;
+      closeOverlay?.();
+      closeOverlay = null;
       ended = false;
       activeMs = 0;
       lastTick = Date.now();
@@ -640,8 +640,8 @@ export function gameScreen(mode: Mode) {
         sound.destroy();
         drag.destroy();
         keyboard.destroy();
-        overlay?.remove();
-        overlay = null;
+        closeOverlay?.();
+        closeOverlay = null;
       },
     };
   };

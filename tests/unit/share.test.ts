@@ -6,11 +6,12 @@
  *   ▓▓▓▓▓▓▓░░░
  *   https://<host>/?r=share#/daily
  */
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildShareText,
   dailyLabelNo,
   GAUGE_STEPS,
+  shareText,
   shareUrl,
   type ShareInput,
 } from "../../src/ui/share";
@@ -67,5 +68,34 @@ describe("buildShareText", () => {
 
   it("スコアは 3 桁区切り(表示と揃える)", () => {
     expect(lines({ ...base, score: 1234567 })[1]?.startsWith("1,234,567 pts")).toBe(true);
+  });
+});
+
+describe("shareText", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const stub = (error: Error | null) => {
+    const writeText = vi.fn(() => Promise.resolve());
+    const share = vi.fn(() => (error === null ? Promise.resolve() : Promise.reject(error)));
+    vi.stubGlobal("navigator", { share, clipboard: { writeText } });
+    return writeText;
+  };
+
+  it("共有できたら share。コピーはしない", async () => {
+    const writeText = stub(null);
+    expect(await shareText("x")).toBe("share");
+    expect(writeText).not.toHaveBeenCalled();
+  });
+
+  it("シートを閉じただけなら none。コピーもしない", async () => {
+    const writeText = stub(new DOMException("canceled", "AbortError"));
+    expect(await shareText("x")).toBe("none");
+    expect(writeText).not.toHaveBeenCalled();
+  });
+
+  it("共有できない環境ならコピーに退避する", async () => {
+    const writeText = stub(new DOMException("denied", "NotAllowedError"));
+    expect(await shareText("x")).toBe("copy");
+    expect(writeText).toHaveBeenCalledWith("x");
   });
 });

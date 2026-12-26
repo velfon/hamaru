@@ -68,8 +68,9 @@ export async function shareText(text: string): Promise<ShareMethod> {
     try {
       await navigator.share({ text });
       return "share";
-    } catch {
-      // キャンセル、または共有不可。クリップボードへ退避する。
+    } catch (err) {
+      // 閉じただけなら何もしない。共有できない環境のときだけクリップボードへ退避する。
+      if (err instanceof Error && err.name === "AbortError") return "none";
     }
   }
   try {

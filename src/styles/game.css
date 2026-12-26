@@ -26,6 +26,7 @@
 /* ------------------------------------------------------------------ */
 
 .hud {
+  position: relative;
   height: var(--header-h);
   display: flex;
   align-items: center;
@@ -43,15 +44,21 @@
   margin-left: -4px;
 }
 
+/* モードとストリークは右上の 1 行。スコアと同じ行に置くと、5 桁でベストの数字に重なる。 */
 .hud__meta {
-  margin-left: auto;
+  position: absolute;
+  top: 3px;
+  right: 0;
+  height: 20px;
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
 }
 
 .hud__scores {
+  margin-top: 22px;
   display: flex;
   align-items: baseline;
   gap: 16px;
@@ -61,6 +68,7 @@
 .stat__label {
   display: block;
   font-size: 11px;
+  line-height: 1.2;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-muted);
@@ -94,10 +102,11 @@
   font-family: var(--font-display);
   font-weight: 700;
   font-size: var(--fs-small);
-  color: var(--kintsugi);
+  color: var(--kintsugi-ink);
   border: 1px solid color-mix(in oklab, var(--kintsugi), transparent 60%);
   border-radius: 999px;
-  padding: 3px 10px;
+  padding: 0 8px;
+  line-height: 18px;
   align-self: center;
 }
 
@@ -479,7 +488,7 @@
   font-family: var(--font-display);
   font-weight: 900;
   font-size: clamp(20px, 6vw, 30px);
-  color: var(--kintsugi);
+  color: var(--kintsugi-ink);
   letter-spacing: 0.04em;
   white-space: nowrap;
 }
@@ -555,7 +564,7 @@
   font-weight: 900;
   font-size: var(--fs-small);
   letter-spacing: 0.08em;
-  color: var(--kintsugi);
+  color: var(--kintsugi-ink);
   border-bottom: 2px solid var(--kintsugi);
   padding-bottom: 2px;
 }
@@ -600,7 +609,7 @@
 .overlay__rank b {
   font-family: var(--font-display);
   font-weight: 700;
-  color: var(--kintsugi);
+  color: var(--kintsugi-ink);
 }
 
 .overlay__rank span {
@@ -614,6 +623,14 @@
 }
 
 /* 背の低い画面: 自己ベスト更新と順位が重なっても、最後のボタンまで収める */
+/* 幅 320px でも、5 桁のスコアとベストが並んで収まるようにする。 */
+@media (max-width: 340px) {
+  .hud__scores {
+    --fs-score: 24px;
+    gap: 12px;
+  }
+}
+
 @media (max-height: 700px) {
   .overlay__panel,
   .overlay__info {
