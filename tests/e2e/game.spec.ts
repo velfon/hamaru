@@ -424,3 +424,32 @@ test("ゲームオーバー: 自己ベストに届かなければ、あと何点
     timeout: 10_000,
   });
 });
+
+test("スコアが 5 桁でも、ベストの数字とモード名・ストリークが重ならない", async ({ page }) => {
+  for (const [width, height] of [
+    [393, 727],
+    [320, 568],
+    [734, 343],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await gotoState(page, makeState({ mode: "daily", score: 12_345, streak: 3 }), "/daily");
+    await expect(page.getByTestId("streak")).toBeVisible();
+    await expect(page.getByTestId("best")).toHaveText("12,345");
+    const layout = await page.evaluate(() => {
+      const box = (id: string): DOMRect =>
+        document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect() ?? new DOMRect();
+      const best = box("best");
+      return {
+        right: best.right,
+        top: Math.min(box("modetag").top, box("streak").top),
+        hits: ["modetag", "streak"].filter((id) => {
+          const b = box(id);
+          return b.left < best.right && best.left < b.right && b.bottom > best.top;
+        }),
+      };
+    });
+    expect(layout.hits, `${width}x${height}`).toEqual([]);
+    expect(layout.right, `${width}x${height}`).toBeLessThanOrEqual(width);
+    expect(layout.top, `${width}x${height}`).toBeGreaterThanOrEqual(0);
+  }
+});

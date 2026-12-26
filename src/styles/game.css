@@ -26,6 +26,7 @@
 /* ------------------------------------------------------------------ */
 
 .hud {
+  position: relative;
   height: var(--header-h);
   display: flex;
   align-items: center;
@@ -43,15 +44,21 @@
   margin-left: -4px;
 }
 
+/* モードとストリークは右上の 1 行。スコアと同じ行に置くと、5 桁でベストの数字に重なる。 */
 .hud__meta {
-  margin-left: auto;
+  position: absolute;
+  top: 3px;
+  right: 0;
+  height: 20px;
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
 }
 
 .hud__scores {
+  margin-top: 22px;
   display: flex;
   align-items: baseline;
   gap: 16px;
@@ -61,6 +68,7 @@
 .stat__label {
   display: block;
   font-size: 11px;
+  line-height: 1.2;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-muted);
@@ -97,7 +105,8 @@
   color: var(--kintsugi-ink);
   border: 1px solid color-mix(in oklab, var(--kintsugi), transparent 60%);
   border-radius: 999px;
-  padding: 3px 10px;
+  padding: 0 8px;
+  line-height: 18px;
   align-self: center;
 }
 
@@ -614,6 +623,14 @@
 }
 
 /* 背の低い画面: 自己ベスト更新と順位が重なっても、最後のボタンまで収める */
+/* 幅 320px でも、5 桁のスコアとベストが並んで収まるようにする。 */
+@media (max-width: 340px) {
+  .hud__scores {
+    --fs-score: 24px;
+    gap: 12px;
+  }
+}
+
 @media (max-height: 700px) {
   .overlay__panel,
   .overlay__info {
