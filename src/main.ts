@@ -19,13 +19,13 @@ import {
 } from "./storage/local";
 import { detectPlatform, getQueue, initTelemetry, track, updateContext } from "./telemetry/client";
 import { initVitals } from "./telemetry/vitals";
+import { showLoadFailed } from "./ui/components/load-failed";
 import { entryPath, skipHowto } from "./ui/first-run";
 import { createRouter, lazyScreen, parseHash, type Route } from "./ui/router";
 import { aboutScreen } from "./ui/screens/about";
 import { gameScreen } from "./ui/screens/game";
 import { levelScreen } from "./ui/screens/level";
 import { levelsScreen } from "./ui/screens/levels";
-import { rankingScreen } from "./ui/screens/ranking";
 import { homeScreen } from "./ui/screens/home";
 import { settingsScreen } from "./ui/screens/settings";
 import { langStore, setContext, settingsStore, statsStore } from "./ui/store";
@@ -168,7 +168,17 @@ function boot(): void {
           () => skipHowto(query),
         ),
     },
-    { path: "/ranking", screen: rankingScreen },
+    // 通信が要る画面で、最初の表示には使わない。同じ理由で後読みにする。
+    {
+      path: "/ranking",
+      screen: (container, query) =>
+        lazyScreen(
+          container,
+          query,
+          () => import("./ui/screens/ranking").then((m) => m.rankingScreen),
+          () => showLoadFailed(container, "/"),
+        ),
+    },
     { path: "/levels", screen: (container) => levelsScreen(container) },
     { path: "/level", screen: levelScreen },
   ];

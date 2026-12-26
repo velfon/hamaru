@@ -183,3 +183,14 @@ test("ランキング画面: 自分の順位を読めないとき、記録が無
   await expect(page.getByTestId("ranking-list").locator("li")).toHaveCount(3);
   await expect(page.getByTestId("my-rank")).toHaveText("…");
 });
+
+test("ランキング画面のファイルを取れなくても、読み直しと戻るが出る", async ({ page }) => {
+  await page.route(/\/screens\/ranking\.ts/, (route) => route.abort());
+  await page.goto("/#/ranking");
+  await expect(page.getByTestId("load-failed")).toBeVisible();
+  await page.unroute(/\/screens\/ranking\.ts/);
+  await page.getByTestId("load-retry").click();
+  await expect(page.getByTestId("ranking-screen")).toBeVisible();
+  await page.getByTestId("back").click();
+  await expect(page.getByTestId("home-screen")).toBeVisible();
+});
